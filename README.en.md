@@ -8,12 +8,14 @@ Official YouTube app on iPhone / iPad · Quantumult X / Shadowrocket · Your own
 
 </div>
 
-> Current stable release: **v2.1.0** (2026-11-10). [Release notes](releases/v2.1.0.md) · [Previous versions](https://github.com/qutary/youtube-bilingual/releases).
+> Current stable release: **v2.2.0** (2026-12-27). [Release notes](releases/v2.2.0.md) · [Previous versions](https://github.com/qutary/youtube-bilingual/releases).
 
 ## What it does
 
 - **Bilingual captions**: translation above original, original above translation, or translation only.
 - **Interface translation**: supported titles, descriptions, recommendations, comments and replies, channels, posts, playlists, watch history and some Shorts text.
+- **Automatic caption segmentation** uses local models to find breaks in English, Japanese and Korean auto-generated captions. Completed translations stay visible while missing parts retain their original text.
+- **Same-language text** is skipped when recognized. Both Chinese writing systems are preserved by default, with optional local conversion to Simplified Chinese.
 - **Supported languages**: Chinese, English, Japanese, Korean, French, Russian, German, Portuguese, Spanish, Italian, Hindi, Thai and Arabic.
 - **Four API options**: DeepSeek, Volcengine Ark, OpenRouter and custom OpenAI-compatible APIs, connected to both captions and interface translation.
 - **Caching and ad filtering**: reuses completed translations and integrates YouTube ad handling.
@@ -142,6 +144,7 @@ Captions and interface translation use the selected service's settings. A failed
 | Original above the translation | Text display mode → Bilingual: original above translation |
 | Translation only | Text display mode → Translation only |
 | A different target language | Target language; shared by captions and interface text |
+| Convert Traditional Chinese to Simplified | In Caption settings, set Target language to Chinese and enable Convert Traditional Chinese to Simplified. The switch is off by default and covers both captions and interface text. |
 | Captions only | Turn off interface translation |
 | Interface text only | Turn off video caption translation |
 | Fewer types of translated content | Turn off the relevant interface category |
@@ -174,6 +177,8 @@ Use [Releases](https://github.com/qutary/youtube-bilingual/releases) for stable 
 
 ## FAQ
 
+**How do I keep Traditional Chinese?** Leave **Convert Traditional Chinese to Simplified** off. When enabled, the app converts recognized Traditional Chinese locally and shows a single Chinese copy. Reopen the video or refresh the page after changing the setting. Short or mixed-language text and some rare characters may be misidentified.
+
 **Where should I start if nothing is translated?** Confirm that YouTube plays, the proxy connection and module/rewrite are enabled, and the MitM certificate is trusted. Then check your selected service's key, model and quota. Captions also need an available original track; interface translation needs the relevant category enabled.
 
 **Why is only part of the content translated?** API timeouts, rate limits, model output or unsupported layouts can leave original text in place. Completed translations are cached, and later requests can fill gaps. Captions already loaded by the player do not update live. Descriptions can show completed segments while other parts remain untranslated; other long content may also need a later request.
@@ -195,6 +200,8 @@ Caption text and enabled categories of interface text are sent to your chosen AP
 To [report an issue](https://github.com/qutary/youtube-bilingual/issues/new), include your device and OS, YouTube/proxy versions, provider and model, video or page URL, and reproduction steps. Remove **API keys, Cookie, Authorization, signed URL parameters and personal identifiers** before sharing logs.
 
 ## Credits
+
+Caption boundary models and scoring are adapted from [Hey-sayiwanna / YouTube-Bilingual-Subtitles-Surge](https://github.com/Hey-sayiwanna/YouTube-Bilingual-Subtitles-Surge/tree/0ab79b6d7976a1af8aa6cc5c6b46eb945622a4ab). Traditional Chinese conversion uses selected [OpenCC dictionary mappings](https://github.com/BYVoid/OpenCC/tree/342cfd2fe78c8a9c8bed0de657ca309dce8001a8/data/dictionary). The scripts include source credits and Apache-2.0 license notices.
 
 [Maasea / sgmodule](https://github.com/Maasea/sgmodule) provides YouTube ad handling; its Apache-2.0 notices are retained.
 

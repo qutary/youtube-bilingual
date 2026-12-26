@@ -8,12 +8,14 @@
 
 </div>
 
-> 当前正式版：**v2.1.0**（2026-11-10）。[更新说明](releases/v2.1.0.md) · [历史版本](https://github.com/qutary/youtube-bilingual/releases)。
+> 当前正式版：**v2.2.0**（2026-12-27）。[更新说明](releases/v2.2.0.md) · [历史版本](https://github.com/qutary/youtube-bilingual/releases)。
 
 ## 功能
 
 - **双语字幕**：译文在上、原文在上、仅译文，三种方式按需切换。
 - **界面翻译**：翻译已适配的标题、简介、推荐、评论与回复、频道、帖子、播放列表、历史记录及部分 Shorts 文字。
+- **自动字幕断句**：英语、日语和韩语自动字幕在本地分析断句位置。分段翻译时先显示已完成的译文，缺失部分保留原文。
+- **同语种显示**：尽量跳过与目标语言相同的文字。中文默认保留简体和繁体，可选择在本地将繁体转为简体。
 - **支持语言**：中文、英语、日语、韩语、法语、俄语、德语、葡萄牙语、西班牙语、意大利语、印地语、泰语、阿拉伯语。
 - **四类翻译接口**：DeepSeek、火山方舟、OpenRouter、自定义 OpenAI 兼容 API，均接入字幕与界面翻译。
 - **缓存与去广告**：复用已完成的译文，并集成 YouTube 广告处理。
@@ -142,6 +144,7 @@ https://raw.githubusercontent.com/qutary/youtube-bilingual/main/qx/youtube-bilin
 | 原文在上，译文在下 | 字幕显示方式 → 双语：原文在上、目标译文在下 |
 | 只看译文 | 字幕显示方式 → 仅译文 |
 | 更换翻译语言 | 字幕目标语言；字幕与界面共用 |
+| 繁体中文转简体 | 在「字幕设置」把「字幕目标语言」设为中文，再打开下方的「繁体中文转简体」。默认关闭，同时适用于字幕和界面文字 |
 | 只翻译视频字幕 | 关闭「启用界面翻译」 |
 | 只翻译界面内容 | 关闭「开启字幕翻译」 |
 | 少翻译某类内容 | 在「界面翻译」关闭对应类别 |
@@ -174,6 +177,8 @@ https://raw.githubusercontent.com/qutary/youtube-bilingual/main/qx/youtube-bilin
 
 ## 常见问题
 
+**想保留繁体原文怎么办？** 关闭「繁体中文转简体」即可。开启后，识别到的繁体中文会在本地转为简体，只显示一份中文。更改后请重新进入视频或刷新页面。短文本、混合语言及少数异体字的识别可能不准确。
+
 **没有译文，先检查什么？** 依次确认 YouTube 本身能播放、代理连接和模块／重写已开启、MitM 证书已信任，再检查当前平台的 Key、模型与额度。字幕还需选择可用的原字幕轨；界面翻译需开启对应类别。
 
 **为什么只翻译了一部分？** 接口超时、限流、模型输出或页面适配都可能导致部分原文保留。已完成的译文会缓存，后续请求可以补齐缺失内容；播放器已加载的字幕不会实时更新。简介可先显示已完成片段，其他较长内容也可能需要后续请求。
@@ -195,6 +200,8 @@ https://raw.githubusercontent.com/qutary/youtube-bilingual/main/qx/youtube-bilin
 遇到问题可[提交反馈](https://github.com/qutary/youtube-bilingual/issues/new)。请附设备与系统、YouTube／代理工具版本、服务商和模型、视频或页面链接、复现步骤；分享前去除 **API Key、Cookie、Authorization、签名参数和个人标识**。
 
 ## 致谢
+
+自动字幕的边界模型和评分逻辑改编自 [Hey-sayiwanna / YouTube-Bilingual-Subtitles-Surge](https://github.com/Hey-sayiwanna/YouTube-Bilingual-Subtitles-Surge/tree/0ab79b6d7976a1af8aa6cc5c6b46eb945622a4ab)。繁转简使用 [OpenCC 词典](https://github.com/BYVoid/OpenCC/tree/342cfd2fe78c8a9c8bed0de657ca309dce8001a8/data/dictionary)中的部分映射。脚本内保留来源和 Apache-2.0 许可声明。
 
 [Maasea / sgmodule](https://github.com/Maasea/sgmodule) 提供 YouTube 广告处理，相关代码保留 Apache-2.0 许可声明。
 
