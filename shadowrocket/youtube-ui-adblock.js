@@ -1,4 +1,4 @@
-/* YouTube Bilingual v2.1.0 — native SR + BoxJS */
+/* YouTube Bilingual v2.2.0 — native SR + BoxJS */
 (function(){
 /* Native SR boundary for the unchanged QX caption/UI processing cores. */
 function ytSRBridge(mode,main){
@@ -59,7 +59,7 @@ function ytSRBridge(mode,main){
   var normalized=Object.assign({},response);
   if(mode==="binary"){
     var input=bytes(response.bodyBytes!==undefined?response.bodyBytes:response.body);
-    if(!input){console.log("[YTB SR v2.1.0] unsupported binary response; original preserved");done({});return;}
+    if(!input){console.log("[YTB SR v2.2.0] unsupported binary response; original preserved");done({});return;}
     normalized.bodyBytes=input.buffer.slice(input.byteOffset,input.byteOffset+input.byteLength);
     delete normalized.body;
   }else if(typeof response.body!=="string"){
@@ -72,15 +72,15 @@ function ytSRBridge(mode,main){
     try{if(typeof $notification!=="undefined"&&$notification&&typeof $notification.post==="function")
       $notification.post(title,subtitle,message);}catch(_){}
   }
-  console.log("[YTB SR v2.1.0] mode="+mode+"; settings=BoxJS");
+  console.log("[YTB SR v2.2.0] mode="+mode+"; settings=BoxJS");
   try{main(normalizedRequest,normalized,done,prefs,{fetch:fetch},notify,undefined);}
-  catch(_){console.log("[YTB SR v2.1.0] safe fallback; original preserved");done({});}
+  catch(_){console.log("[YTB SR v2.2.0] safe fallback; original preserved");done({});}
 }
 if(typeof module!=="undefined"&&module.exports)module.exports=ytSRBridge;
 
 ytSRBridge("binary",function($request,$response,$done,$prefs,$task,$notify,$argument){
 /*
- * YouTube Bilingual v2.1.0 UI + AdBlock (QX only)
+ * YouTube Bilingual v2.2.0 UI + AdBlock (QX only)
  * EXPERIMENTAL: shares target and bilingual order with subtitle BoxJS; includes channel posts and cold-start titles.
  * Original Maasea/sgmodule YouTube response script preserved byte-for-byte.
  * Pinned upstream commit 65075cdb388fc5e3094afd7e7314c67b243f3525.
@@ -272,11 +272,116 @@ if(typeof module!=="undefined"&&module.exports)module.exports=YTWireV2;
 
 "use strict";
 /*
- * YouTube Bilingual v2.1.0 UI wire bridge, QX compatible ES2018.
+ * YouTube Bilingual v2.2.0 UI wire bridge, QX compatible ES2018.
  * Title and structured-description paths were validated against a locally analyzed original HAR. Some sibling renderer paths remain experimental.
  * Source and translated strings remain only in transient script memory.
  */
 var YTUIWire4=(function(){
+  /* OpenCC TSCharacters.txt and TSPhrases.txt, Apache-2.0.
+https://github.com/BYVoid/OpenCC/tree/342cfd2fe78c8a9c8bed0de657ca309dce8001a8/data/dictionary
+Modified: first-choice UTF-16 length-preserving maps for local conversion.
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
+
+"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
+
+   1. You must give any other recipients of the Work or Derivative Works a copy of this License; and
+
+   2. You must cause any modified files to carry prominent notices stating that You changed the files; and
+
+   3. You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
+
+   4. If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License.
+
+You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+*/
+// Local Traditional-to-Simplified conversion. Compiled OpenCC data is injected
+// by the build. Every substitution preserves UTF-16 length for iOS style runs.
+function ytHan220(){
+  var table,phrases,max;
+  function init(){
+    var data=["㑯\t㑔\n㑳\t㑇\n㑶\t㐹\n㓨\t刾\n㘚\t㘎\n㜄\t㚯\n㜏\t㛣\n㠏\t㟆\n㥮\t㤘\n㩜\t㨫\n㩳\t㧐\n㩵\t擜\n䁻\t䀥\n䃮\t鿎\n䊷\t䌶\n䋙\t䌺\n䋚\t䌻\n䋹\t䌿\n䋻\t䌾\n䍦\t䍠\n䎱\t䎬\n䙡\t䙌\n䜀\t䜧\n䝼\t䞍\n䥇\t䦂\n䥑\t鿏\n䥱\t䥾\n䦛\t䦶\n䦟\t䦷\n䯀\t䯅\n䰾\t鲃\n䱷\t䲣\n䱽\t䲝\n䲁\t鳚\n䲘\t鳤\n䴉\t鹮\n丟\t丢\n並\t并\n乾\t干\n亂\t乱\n亙\t亘\n亞\t亚\n佇\t伫\n佈\t布\n佔\t占\n併\t并\n來\t来\n侖\t仑\n侶\t侣\n侷\t局\n俁\t俣\n係\t系\n俔\t伣\n俠\t侠\n俥\t伡\n俬\t私\n倀\t伥\n倆\t俩\n倈\t俫\n倉\t仓\n個\t个\n們\t们\n倖\t幸\n倫\t伦\n倲\t㑈\n偉\t伟\n偑\t㐽\n側\t侧\n偵\t侦\n偽\t伪\n傌\t㐷\n傑\t杰\n傖\t伧\n傘\t伞\n備\t备\n傢\t家\n傭\t佣\n傯\t偬\n傳\t传\n傴\t伛\n債\t债\n傷\t伤\n傾\t倾\n僂\t偻\n僅\t仅\n僉\t佥\n僑\t侨\n僕\t仆\n僞\t伪\n僥\t侥\n僨\t偾\n僱\t雇\n價\t价\n儀\t仪\n儁\t俊\n儂\t侬\n億\t亿\n儈\t侩\n儉\t俭\n儎\t傤\n儐\t傧\n儔\t俦\n儕\t侪\n儘\t尽\n償\t偿\n優\t优\n儲\t储\n儷\t俪\n儸\t㑩\n儺\t傩\n儻\t傥\n儼\t俨\n兇\t凶\n兌\t兑\n兒\t儿\n兗\t兖\n內\t内\n兩\t两\n冊\t册\n冑\t胄\n冪\t幂\n凈\t净\n凍\t冻\n凜\t凛\n凱\t凯\n別\t别\n刪\t删\n剄\t刭\n則\t则\n剋\t克\n剎\t刹\n剗\t刬\n剛\t刚\n剝\t剥\n剮\t剐\n剴\t剀\n創\t创\n剷\t铲\n劃\t划\n劄\t札\n劇\t剧\n劉\t刘\n劊\t刽\n劌\t刿\n劍\t剑\n劏\t㓥\n劑\t剂\n劚\t㔉\n勁\t劲\n動\t动\n務\t务\n勛\t勋\n勝\t胜\n勞\t劳\n勢\t势\n勩\t勚\n勱\t劢\n勳\t勋\n勵\t励\n勸\t劝\n勻\t匀\n匭\t匦\n匯\t汇\n匱\t匮\n區\t区\n協\t协\n卹\t恤\n卻\t却\n卽\t即\n厙\t厍\n厠\t厕\n厤\t历\n厭\t厌\n厲\t厉\n厴\t厣\n參\t参\n叄\t叁\n叢\t丛\n吒\t咤\n吳\t吴\n吶\t呐\n呂\t吕\n咼\t呙\n員\t员\n唄\t呗\n唸\t念\n問\t问\n啓\t启\n啞\t哑\n啟\t启\n啢\t唡\n喎\t㖞\n喚\t唤\n喪\t丧\n喫\t吃\n喬\t乔\n單\t单\n喲\t哟\n嗆\t呛\n嗇\t啬\n嗊\t唝\n嗎\t吗\n嗚\t呜\n嗩\t唢\n嗶\t哔\n嘆\t叹\n嘍\t喽\n嘓\t啯\n嘔\t呕\n嘖\t啧\n嘗\t尝\n嘜\t唛\n嘩\t哗\n嘮\t唠\n嘯\t啸\n嘰\t叽\n嘵\t哓\n嘸\t呒\n嘽\t啴\n噁\t恶\n噓\t嘘\n噚\t㖊\n噝\t咝\n噠\t哒\n噥\t哝\n噦\t哕\n噯\t嗳\n噲\t哙\n噴\t喷\n噸\t吨\n噹\t当\n嚀\t咛\n嚇\t吓\n嚌\t哜\n嚐\t尝\n嚕\t噜\n嚙\t啮\n嚥\t咽\n嚦\t呖\n嚨\t咙\n嚮\t向\n嚲\t亸\n嚳\t喾\n嚴\t严\n嚶\t嘤\n囀\t啭\n囁\t嗫\n囂\t嚣\n囅\t冁\n囈\t呓\n囉\t啰\n囌\t苏\n囑\t嘱\n囪\t囱\n圇\t囵\n國\t国\n圍\t围\n園\t园\n圓\t圆\n圖\t图\n團\t团\n垻\t坝\n埡\t垭\n埰\t采\n執\t执\n堅\t坚\n堊\t垩\n堖\t垴\n堝\t埚\n堯\t尧\n報\t报\n場\t场\n塊\t块\n塋\t茔\n塏\t垲\n塒\t埘\n塗\t涂\n塚\t冢\n塢\t坞\n塤\t埙\n塵\t尘\n塹\t堑\n墊\t垫\n墜\t坠\n墮\t堕\n墰\t坛\n墳\t坟\n墶\t垯\n墻\t墙\n墾\t垦\n壇\t坛\n壋\t垱\n壎\t埙\n壓\t压\n壘\t垒\n壙\t圹\n壚\t垆\n壜\t坛\n壞\t坏\n壟\t垄\n壠\t垅\n壢\t坜\n壩\t坝\n壪\t塆\n壯\t壮\n壺\t壶\n壼\t壸\n壽\t寿\n夠\t够\n夢\t梦\n夥\t伙\n夾\t夹\n奐\t奂\n奧\t奥\n奩\t奁\n奪\t夺\n奬\t奖\n奮\t奋\n奼\t姹\n妝\t妆\n姍\t姗\n姦\t奸\n娛\t娱\n婁\t娄\n婦\t妇\n婭\t娅\n媧\t娲\n媯\t妫\n媰\t㛀\n媼\t媪\n媽\t妈\n嫋\t袅\n嫗\t妪\n嫵\t妩\n嫺\t娴\n嫻\t娴\n嫿\t婳\n嬀\t妫\n嬃\t媭\n嬈\t娆\n嬋\t婵\n嬌\t娇\n嬙\t嫱\n嬡\t嫒\n嬤\t嬷\n嬪\t嫔\n嬰\t婴\n嬸\t婶\n孃\t娘\n孋\t㛤\n孌\t娈\n孫\t孙\n學\t学\n孿\t孪\n宮\t宫\n寀\t采\n寢\t寝\n實\t实\n寧\t宁\n審\t审\n寫\t写\n寬\t宽\n寵\t宠\n寶\t宝\n將\t将\n專\t专\n尋\t寻\n對\t对\n導\t导\n尷\t尴\n屆\t届\n屍\t尸\n屓\t屃\n屜\t屉\n屢\t屡\n層\t层\n屨\t屦\n屬\t属\n岡\t冈\n峯\t峰\n峴\t岘\n島\t岛\n峽\t峡\n崍\t崃\n崑\t昆\n崗\t岗\n崙\t仑\n崢\t峥\n崬\t岽\n嵐\t岚\n嵗\t岁\n嵾\t㟥\n嶁\t嵝\n嶄\t崭\n嶇\t岖\n嶔\t嵚\n嶗\t崂\n嶠\t峤\n嶢\t峣\n嶧\t峄\n嶨\t峃\n嶮\t崄\n嶸\t嵘\n嶺\t岭\n嶼\t屿\n嶽\t岳\n巋\t岿\n巒\t峦\n巔\t巅\n巖\t岩\n巰\t巯\n巹\t卺\n帥\t帅\n師\t师\n帳\t帐\n帶\t带\n幀\t帧\n幃\t帏\n幓\t㡎\n幗\t帼\n幘\t帻\n幟\t帜\n幣\t币\n幫\t帮\n幬\t帱\n幷\t并\n幹\t干\n幾\t几\n庫\t库\n廁\t厕\n廂\t厢\n廄\t厩\n廈\t厦\n廎\t庼\n廕\t荫\n廚\t厨\n廝\t厮\n廟\t庙\n廠\t厂\n廡\t庑\n廢\t废\n廣\t广\n廩\t廪\n廬\t庐\n廳\t厅\n弒\t弑\n弔\t吊\n弳\t弪\n張\t张\n強\t强\n彆\t别\n彈\t弹\n彌\t弥\n彎\t弯\n彔\t录\n彙\t汇\n彠\t彟\n彥\t彦\n彫\t雕\n彲\t彨\n彿\t佛\n後\t后\n徑\t径\n從\t从\n徠\t徕\n復\t复\n徵\t征\n徹\t彻\n恆\t恒\n恥\t耻\n悅\t悦\n悞\t悮\n悵\t怅\n悶\t闷\n悽\t凄\n惡\t恶\n惱\t恼\n惲\t恽\n惻\t恻\n愛\t爱\n愜\t惬\n愨\t悫\n愴\t怆\n愷\t恺\n愾\t忾\n慄\t栗\n態\t态\n慍\t愠\n慘\t惨\n慚\t惭\n慟\t恸\n慣\t惯\n慤\t悫\n慪\t怄\n慫\t怂\n慮\t虑\n慳\t悭\n慶\t庆\n慺\t㥪\n慼\t戚\n慾\t欲\n憂\t忧\n憊\t惫\n憐\t怜\n憑\t凭\n憒\t愦\n憖\t慭\n憚\t惮\n憤\t愤\n憫\t悯\n憮\t怃\n憲\t宪\n憶\t忆\n懇\t恳\n應\t应\n懌\t怿\n懍\t懔\n懞\t蒙\n懟\t怼\n懣\t懑\n懤\t㤽\n懨\t恹\n懲\t惩\n懶\t懒\n懷\t怀\n懸\t悬\n懺\t忏\n懼\t惧\n懾\t慑\n戀\t恋\n戇\t戆\n戔\t戋\n戧\t戗\n戩\t戬\n戰\t战\n戱\t戯\n戲\t戏\n戶\t户\n扞\t捍\n拋\t抛\n拚\t拼\n挩\t捝\n挱\t挲\n挾\t挟\n捨\t舍\n捫\t扪\n捱\t挨\n捲\t卷\n掃\t扫\n掄\t抡\n掆\t㧏\n掗\t挜\n掙\t挣\n掛\t挂\n採\t采\n揀\t拣\n揚\t扬\n換\t换\n揮\t挥\n揯\t搄\n損\t损\n搖\t摇\n搗\t捣\n搧\t扇\n搵\t揾\n搶\t抢\n摑\t掴\n摜\t掼\n摟\t搂\n摯\t挚\n摳\t抠\n摶\t抟\n摺\t折\n摻\t掺\n撈\t捞\n撏\t挦\n撐\t撑\n撓\t挠\n撝\t㧑\n撟\t挢\n撣\t掸\n撥\t拨\n撫\t抚\n撲\t扑\n撳\t揿\n撻\t挞\n撾\t挝\n撿\t捡\n擁\t拥\n擄\t掳\n擇\t择\n擊\t击\n擋\t挡\n擓\t㧟\n擔\t担\n據\t据\n擠\t挤\n擡\t抬\n擣\t捣\n擬\t拟\n擯\t摈\n擰\t拧\n擱\t搁\n擲\t掷\n擴\t扩\n擷\t撷\n擺\t摆\n擻\t擞\n擼\t撸\n擽\t㧰\n擾\t扰\n攄\t摅\n攆\t撵\n攏\t拢\n攔\t拦\n攖\t撄\n攙\t搀\n攛\t撺\n攜\t携\n攝\t摄\n攢\t攒\n攣\t挛\n攤\t摊\n攪\t搅\n攬\t揽\n敎\t教\n敓\t敚\n敗\t败\n敘\t叙\n敵\t敌\n數\t数\n斂\t敛\n斃\t毙\n斆\t敩\n斕\t斓\n斬\t斩\n斷\t断\n於\t于\n旂\t旗\n旣\t既\n昇\t升\n時\t时\n晉\t晋\n晝\t昼\n暈\t晕\n暉\t晖\n暘\t旸\n暢\t畅\n暫\t暂\n曄\t晔\n曆\t历\n曇\t昙\n曉\t晓\n曏\t向\n曖\t暧\n曠\t旷\n曨\t昽\n曬\t晒\n書\t书\n會\t会\n朧\t胧\n朮\t术\n東\t东\n枴\t拐\n柵\t栅\n柺\t拐\n査\t查\n桿\t杆\n梔\t栀\n梘\t枧\n條\t条\n梟\t枭\n梲\t棁\n棄\t弃\n棊\t棋\n棖\t枨\n棗\t枣\n棟\t栋\n棡\t㭎\n棧\t栈\n棲\t栖\n棶\t梾\n椏\t桠\n椲\t㭏\n楊\t杨\n楓\t枫\n楨\t桢\n業\t业\n極\t极\n榘\t矩\n榦\t干\n榪\t杩\n榮\t荣\n榲\t榅\n榿\t桤\n構\t构\n槍\t枪\n槓\t杠\n槤\t梿\n槧\t椠\n槨\t椁\n槮\t椮\n槳\t桨\n槶\t椢\n槼\t椝\n樁\t桩\n樂\t乐\n樅\t枞\n樑\t梁\n樓\t楼\n標\t标\n樞\t枢\n樢\t㭤\n樣\t样\n樧\t榝\n樫\t㭴\n樳\t桪\n樸\t朴\n樹\t树\n樺\t桦\n樿\t椫\n橈\t桡\n橋\t桥\n機\t机\n橢\t椭\n橫\t横\n檁\t檩\n檉\t柽\n檔\t档\n檜\t桧\n檟\t槚\n檢\t检\n檣\t樯\n檮\t梼\n檯\t台\n檳\t槟\n檸\t柠\n檻\t槛\n櫃\t柜\n櫓\t橹\n櫚\t榈\n櫛\t栉\n櫝\t椟\n櫞\t橼\n櫟\t栎\n櫥\t橱\n櫧\t槠\n櫨\t栌\n櫪\t枥\n櫫\t橥\n櫬\t榇\n櫱\t蘖\n櫳\t栊\n櫸\t榉\n櫻\t樱\n欄\t栏\n欅\t榉\n權\t权\n欏\t椤\n欒\t栾\n欖\t榄\n欞\t棂\n欽\t钦\n歎\t叹\n歐\t欧\n歟\t欤\n歡\t欢\n歲\t岁\n歷\t历\n歸\t归\n歿\t殁\n殘\t残\n殞\t殒\n殤\t殇\n殨\t㱮\n殫\t殚\n殭\t僵\n殮\t殓\n殯\t殡\n殰\t㱩\n殲\t歼\n殺\t杀\n殻\t壳\n殼\t壳\n毀\t毁\n毆\t殴\n毿\t毵\n氂\t牦\n氈\t毡\n氌\t氇\n氣\t气\n氫\t氢\n氬\t氩\n氳\t氲\n氾\t泛\n汎\t泛\n汙\t污\n決\t决\n沒\t没\n沖\t冲\n況\t况\n泝\t溯\n洩\t泄\n洶\t汹\n浹\t浃\n涇\t泾\n涗\t涚\n涼\t凉\n淒\t凄\n淚\t泪\n淥\t渌\n淨\t净\n淩\t凌\n淪\t沦\n淵\t渊\n淶\t涞\n淺\t浅\n渙\t涣\n減\t减\n渢\t沨\n渦\t涡\n測\t测\n渾\t浑\n湊\t凑\n湞\t浈\n湧\t涌\n湯\t汤\n溈\t沩\n準\t准\n溝\t沟\n溫\t温\n溮\t浉\n溳\t涢\n溼\t湿\n滄\t沧\n滅\t灭\n滌\t涤\n滎\t荥\n滙\t汇\n滬\t沪\n滯\t滞\n滲\t渗\n滷\t卤\n滸\t浒\n滻\t浐\n滾\t滚\n滿\t满\n漁\t渔\n漊\t溇\n漚\t沤\n漢\t汉\n漣\t涟\n漬\t渍\n漲\t涨\n漵\t溆\n漸\t渐\n漿\t浆\n潁\t颍\n潑\t泼\n潔\t洁\n潙\t沩\n潚\t㴋\n潛\t潜\n潤\t润\n潯\t浔\n潰\t溃\n潷\t滗\n潿\t涠\n澀\t涩\n澆\t浇\n澇\t涝\n澐\t沄\n澗\t涧\n澠\t渑\n澤\t泽\n澦\t滪\n澩\t泶\n澮\t浍\n澱\t淀\n澾\t㳠\n濁\t浊\n濃\t浓\n濄\t㳡\n濕\t湿\n濘\t泞\n濚\t溁\n濛\t蒙\n濜\t浕\n濟\t济\n濤\t涛\n濧\t㳔\n濫\t滥\n濰\t潍\n濱\t滨\n濺\t溅\n濼\t泺\n濾\t滤\n瀂\t澛\n瀅\t滢\n瀆\t渎\n瀇\t㲿\n瀉\t泻\n瀋\t沈\n瀏\t浏\n瀕\t濒\n瀘\t泸\n瀝\t沥\n瀟\t潇\n瀠\t潆\n瀦\t潴\n瀧\t泷\n瀨\t濑\n瀰\t弥\n瀲\t潋\n瀾\t澜\n灃\t沣\n灄\t滠\n灑\t洒\n灕\t漓\n灘\t滩\n灝\t灏\n灡\t㳕\n灣\t湾\n灤\t滦\n灧\t滟\n灩\t滟\n災\t灾\n為\t为\n烏\t乌\n烴\t烃\n無\t无\n煉\t炼\n煒\t炜\n煙\t烟\n煢\t茕\n煥\t焕\n煩\t烦\n煬\t炀\n煱\t㶽\n熅\t煴\n熒\t荧\n熗\t炝\n熱\t热\n熲\t颎\n熾\t炽\n燁\t烨\n燈\t灯\n燉\t炖\n燒\t烧\n燙\t烫\n燜\t焖\n營\t营\n燦\t灿\n燬\t毁\n燭\t烛\n燴\t烩\n燶\t㶶\n燻\t熏\n燼\t烬\n燾\t焘\n爍\t烁\n爐\t炉\n爛\t烂\n爭\t争\n爲\t为\n爺\t爷\n爾\t尔\n牀\t床\n牆\t墙\n牘\t牍\n牴\t抵\n牽\t牵\n犖\t荦\n犛\t牦\n犢\t犊\n犧\t牺\n狀\t状\n狹\t狭\n狽\t狈\n猙\t狰\n猶\t犹\n猻\t狲\n獁\t犸\n獃\t呆\n獄\t狱\n獅\t狮\n獎\t奖\n獨\t独\n獪\t狯\n獫\t猃\n獮\t狝\n獰\t狞\n獱\t㺍\n獲\t获\n獵\t猎\n獷\t犷\n獸\t兽\n獺\t獭\n獻\t献\n獼\t猕\n玀\t猡\n現\t现\n琱\t雕\n琺\t珐\n琿\t珲\n瑋\t玮\n瑒\t玚\n瑣\t琐\n瑤\t瑶\n瑩\t莹\n瑪\t玛\n瑲\t玱\n璉\t琏\n璡\t琎\n璣\t玑\n璦\t瑷\n璫\t珰\n璯\t㻅\n環\t环\n璵\t玙\n璸\t瑸\n璽\t玺\n璿\t璇\n瓊\t琼\n瓏\t珑\n瓔\t璎\n瓚\t瓒\n甌\t瓯\n甕\t瓮\n產\t产\n産\t产\n畝\t亩\n畢\t毕\n畫\t画\n異\t异\n畵\t画\n當\t当\n疇\t畴\n疊\t叠\n痙\t痉\n痠\t酸\n痾\t疴\n瘂\t痖\n瘋\t疯\n瘍\t疡\n瘓\t痪\n瘞\t瘗\n瘡\t疮\n瘧\t疟\n瘮\t瘆\n瘲\t疭\n瘺\t瘘\n瘻\t瘘\n療\t疗\n癆\t痨\n癇\t痫\n癉\t瘅\n癒\t愈\n癘\t疠\n癟\t瘪\n癡\t痴\n癢\t痒\n癤\t疖\n癥\t症\n癧\t疬\n癩\t癞\n癬\t癣\n癭\t瘿\n癮\t瘾\n癰\t痈\n癱\t瘫\n癲\t癫\n發\t发\n皁\t皂\n皚\t皑\n皰\t疱\n皸\t皲\n皺\t皱\n盃\t杯\n盜\t盗\n盞\t盏\n盡\t尽\n監\t监\n盤\t盘\n盧\t卢\n盪\t荡\n眞\t真\n眥\t眦\n眾\t众\n睏\t困\n睜\t睁\n睞\t睐\n瞘\t眍\n瞜\t䁖\n瞞\t瞒\n瞶\t瞆\n瞼\t睑\n矇\t蒙\n矓\t眬\n矚\t瞩\n矯\t矫\n硃\t朱\n硜\t硁\n硤\t硖\n硨\t砗\n硯\t砚\n碕\t埼\n碩\t硕\n碭\t砀\n碸\t砜\n確\t确\n碼\t码\n碽\t䂵\n磑\t硙\n磚\t砖\n磠\t硵\n磣\t碜\n磧\t碛\n磯\t矶\n磽\t硗\n磾\t䃅\n礄\t硚\n礎\t础\n礙\t碍\n礦\t矿\n礪\t砺\n礫\t砾\n礬\t矾\n礱\t砻\n祕\t秘\n祿\t禄\n禍\t祸\n禎\t祯\n禕\t祎\n禡\t祃\n禦\t御\n禪\t禅\n禮\t礼\n禰\t祢\n禱\t祷\n禿\t秃\n秈\t籼\n稅\t税\n稈\t秆\n稏\t䅉\n稜\t棱\n稟\t禀\n種\t种\n稱\t称\n穀\t谷\n穇\t䅟\n穌\t稣\n積\t积\n穎\t颖\n穠\t秾\n穡\t穑\n穢\t秽\n穩\t稳\n穫\t获\n穭\t穞\n窩\t窝\n窪\t洼\n窮\t穷\n窯\t窑\n窵\t窎\n窶\t窭\n窺\t窥\n竄\t窜\n竅\t窍\n竇\t窦\n竈\t灶\n竊\t窃\n竪\t竖\n競\t竞\n筆\t笔\n筍\t笋\n筧\t笕\n筴\t䇲\n箇\t个\n箋\t笺\n箏\t筝\n箚\t札\n節\t节\n範\t范\n築\t筑\n篋\t箧\n篔\t筼\n篠\t筿\n篤\t笃\n篩\t筛\n篳\t筚\n簀\t箦\n簍\t篓\n簑\t蓑\n簞\t箪\n簡\t简\n簣\t篑\n簫\t箫\n簹\t筜\n簽\t签\n簾\t帘\n籃\t篮\n籌\t筹\n籔\t䉤\n籙\t箓\n籛\t篯\n籜\t箨\n籟\t籁\n籠\t笼\n籤\t签\n籩\t笾\n籪\t簖\n籬\t篱\n籮\t箩\n籲\t吁\n粵\t粤\n糉\t粽\n糝\t糁\n糞\t粪\n糧\t粮\n糰\t团\n糲\t粝\n糴\t籴\n糶\t粜\n糹\t纟\n糾\t纠\n紀\t纪\n紂\t纣\n約\t约\n紅\t红\n紆\t纡\n紇\t纥\n紈\t纨\n紉\t纫\n紋\t纹\n納\t纳\n紐\t纽\n紓\t纾\n純\t纯\n紕\t纰\n紖\t纼\n紗\t纱\n紘\t纮\n紙\t纸\n級\t级\n紛\t纷\n紜\t纭\n紝\t纴\n紡\t纺\n紬\t䌷\n紮\t扎\n細\t细\n紱\t绂\n紲\t绁\n紳\t绅\n紵\t纻\n紹\t绍\n紺\t绀\n紼\t绋\n紿\t绐\n絀\t绌\n終\t终\n絃\t弦\n組\t组\n絅\t䌹\n絆\t绊\n絎\t绗\n結\t结\n絕\t绝\n絛\t绦\n絝\t绔\n絞\t绞\n絡\t络\n絢\t绚\n給\t给\n絨\t绒\n絰\t绖\n統\t统\n絲\t丝\n絳\t绛\n絶\t绝\n絹\t绢\n綁\t绑\n綃\t绡\n綆\t绠\n綈\t绨\n綉\t绣\n綌\t绤\n綏\t绥\n綐\t䌼\n綑\t捆\n經\t经\n綜\t综\n綞\t缍\n綠\t绿\n綢\t绸\n綣\t绻\n綫\t线\n綬\t绶\n維\t维\n綯\t绹\n綰\t绾\n綱\t纲\n網\t网\n綳\t绷\n綴\t缀\n綵\t彩\n綸\t纶\n綹\t绺\n綺\t绮\n綻\t绽\n綽\t绰\n綾\t绫\n綿\t绵\n緄\t绲\n緇\t缁\n緊\t紧\n緋\t绯\n緑\t绿\n緒\t绪\n緓\t绬\n緔\t绱\n緗\t缃\n緘\t缄\n緙\t缂\n線\t线\n緝\t缉\n緞\t缎\n締\t缔\n緡\t缗\n緣\t缘\n緦\t缌\n編\t编\n緩\t缓\n緬\t缅\n緯\t纬\n緱\t缑\n緲\t缈\n練\t练\n緶\t缏\n緹\t缇\n緻\t致\n緼\t缊\n縈\t萦\n縉\t缙\n縊\t缢\n縋\t缒\n縐\t绉\n縑\t缣\n縕\t缊\n縗\t缞\n縛\t缚\n縝\t缜\n縞\t缟\n縟\t缛\n縣\t县\n縧\t绦\n縫\t缝\n縭\t缡\n縮\t缩\n縱\t纵\n縲\t缧\n縳\t䌸\n縴\t纤\n縵\t缦\n縶\t絷\n縷\t缕\n縹\t缥\n總\t总\n績\t绩\n繃\t绷\n繅\t缫\n繆\t缪\n繒\t缯\n織\t织\n繕\t缮\n繚\t缭\n繞\t绕\n繡\t绣\n繢\t缋\n繩\t绳\n繪\t绘\n繫\t系\n繭\t茧\n繮\t缰\n繯\t缳\n繰\t缲\n繳\t缴\n繸\t䍁\n繹\t绎\n繼\t继\n繽\t缤\n繾\t缱\n繿\t䍀\n纇\t颣\n纈\t缬\n纊\t纩\n續\t续\n纍\t累\n纏\t缠\n纓\t缨\n纔\t才\n纖\t纤\n纘\t缵\n纜\t缆\n缽\t钵\n罃\t䓨\n罈\t坛\n罌\t罂\n罎\t坛\n罰\t罚\n罵\t骂\n罷\t罢\n羅\t罗\n羆\t罴\n羈\t羁\n羋\t芈\n羣\t群\n羥\t羟\n羨\t羡\n義\t义\n羶\t膻\n習\t习\n翫\t玩\n翬\t翚\n翹\t翘\n翽\t翙\n耬\t耧\n耮\t耢\n聖\t圣\n聞\t闻\n聯\t联\n聰\t聪\n聲\t声\n聳\t耸\n聵\t聩\n聶\t聂\n職\t职\n聹\t聍\n聽\t听\n聾\t聋\n肅\t肃\n脅\t胁\n脈\t脉\n脛\t胫\n脣\t唇\n脩\t修\n脫\t脱\n脹\t胀\n腎\t肾\n腖\t胨\n腡\t脶\n腦\t脑\n腫\t肿\n腳\t脚\n腸\t肠\n膃\t腽\n膕\t腘\n膚\t肤\n膞\t䏝\n膠\t胶\n膩\t腻\n膽\t胆\n膾\t脍\n膿\t脓\n臉\t脸\n臍\t脐\n臏\t膑\n臘\t腊\n臚\t胪\n臟\t脏\n臠\t脔\n臢\t臜\n臥\t卧\n臨\t临\n臺\t台\n與\t与\n興\t兴\n舉\t举\n舊\t旧\n舖\t铺\n舘\t馆\n艙\t舱\n艤\t舣\n艦\t舰\n艫\t舻\n艱\t艰\n艷\t艳\n芻\t刍\n苧\t苎\n茲\t兹\n荊\t荆\n莊\t庄\n莖\t茎\n莢\t荚\n莧\t苋\n華\t华\n菴\t庵\n菸\t烟\n萇\t苌\n萊\t莱\n萬\t万\n萴\t荝\n萵\t莴\n葉\t叶\n葒\t荭\n葤\t荮\n葦\t苇\n葯\t药\n葷\t荤\n蒐\t搜\n蒓\t莼\n蒔\t莳\n蒕\t蒀\n蒞\t莅\n蒼\t苍\n蓀\t荪\n蓆\t席\n蓋\t盖\n蓮\t莲\n蓯\t苁\n蓴\t莼\n蓽\t荜\n蔔\t卜\n蔘\t参\n蔞\t蒌\n蔣\t蒋\n蔥\t葱\n蔦\t茑\n蔭\t荫\n蕁\t荨\n蕆\t蒇\n蕎\t荞\n蕒\t荬\n蕓\t芸\n蕕\t莸\n蕘\t荛\n蕢\t蒉\n蕩\t荡\n蕪\t芜\n蕭\t萧\n蕷\t蓣\n薀\t蕰\n薈\t荟\n薊\t蓟\n薌\t芗\n薑\t姜\n薔\t蔷\n薘\t荙\n薟\t莶\n薦\t荐\n薩\t萨\n薴\t苧\n薵\t䓓\n薹\t苔\n薺\t荠\n藍\t蓝\n藎\t荩\n藝\t艺\n藥\t药\n藪\t薮\n藭\t䓖\n藴\t蕴\n藶\t苈\n藹\t蔼\n藺\t蔺\n蘀\t萚\n蘄\t蕲\n蘆\t芦\n蘇\t苏\n蘊\t蕴\n蘋\t苹\n蘚\t藓\n蘞\t蔹\n蘢\t茏\n蘭\t兰\n蘺\t蓠\n蘿\t萝\n虆\t蔂\n處\t处\n虛\t虚\n虜\t虏\n號\t号\n虧\t亏\n虯\t虬\n蛺\t蛱\n蛻\t蜕\n蜆\t蚬\n蝕\t蚀\n蝟\t猬\n蝦\t虾\n蝨\t虱\n蝸\t蜗\n螄\t蛳\n螞\t蚂\n螢\t萤\n螮\t䗖\n螻\t蝼\n螿\t螀\n蟄\t蛰\n蟈\t蝈\n蟎\t螨\n蟣\t虮\n蟬\t蝉\n蟯\t蛲\n蟲\t虫\n蟶\t蛏\n蟻\t蚁\n蠁\t蚃\n蠅\t蝇\n蠆\t虿\n蠍\t蝎\n蠐\t蛴\n蠑\t蝾\n蠔\t蚝\n蠟\t蜡\n蠣\t蛎\n蠨\t蟏\n蠱\t蛊\n蠶\t蚕\n蠻\t蛮\n衆\t众\n衊\t蔑\n術\t术\n衕\t同\n衚\t胡\n衛\t卫\n衝\t冲\n袞\t衮\n袷\t夹\n裊\t袅\n裏\t里\n補\t补\n裝\t装\n裡\t里\n製\t制\n複\t复\n褌\t裈\n褘\t袆\n褲\t裤\n褳\t裢\n褸\t褛\n褻\t亵\n襇\t裥\n襉\t裥\n襏\t袯\n襖\t袄\n襝\t裣\n襠\t裆\n襤\t褴\n襪\t袜\n襬\t摆\n襯\t衬\n襲\t袭\n襴\t襕\n覈\t核\n見\t见\n覎\t觃\n規\t规\n覓\t觅\n視\t视\n覘\t觇\n覡\t觋\n覥\t觍\n覦\t觎\n親\t亲\n覬\t觊\n覯\t觏\n覲\t觐\n覷\t觑\n覺\t觉\n覽\t览\n覿\t觌\n觀\t观\n觴\t觞\n觶\t觯\n觸\t触\n訁\t讠\n訂\t订\n訃\t讣\n計\t计\n訊\t讯\n訌\t讧\n討\t讨\n訐\t讦\n訒\t讱\n訓\t训\n訕\t讪\n訖\t讫\n託\t托\n記\t记\n訛\t讹\n訝\t讶\n訟\t讼\n訢\t䜣\n訣\t诀\n訥\t讷\n訩\t讻\n訪\t访\n設\t设\n許\t许\n訴\t诉\n訶\t诃\n診\t诊\n註\t注\n証\t证\n詁\t诂\n詆\t诋\n詎\t讵\n詐\t诈\n詒\t诒\n詔\t诏\n評\t评\n詖\t诐\n詗\t诇\n詘\t诎\n詛\t诅\n詞\t词\n詠\t咏\n詡\t诩\n詢\t询\n詣\t诣\n試\t试\n詩\t诗\n詫\t诧\n詬\t诟\n詭\t诡\n詮\t诠\n詰\t诘\n話\t话\n該\t该\n詳\t详\n詵\t诜\n詼\t诙\n詿\t诖\n誄\t诔\n誅\t诛\n誆\t诓\n誇\t夸\n誌\t志\n認\t认\n誑\t诳\n誒\t诶\n誕\t诞\n誘\t诱\n誚\t诮\n語\t语\n誠\t诚\n誡\t诫\n誣\t诬\n誤\t误\n誥\t诰\n誦\t诵\n誨\t诲\n說\t说\n説\t说\n誰\t谁\n課\t课\n誶\t谇\n誹\t诽\n誼\t谊\n誾\t訚\n調\t调\n諂\t谄\n諄\t谆\n談\t谈\n諉\t诿\n請\t请\n諍\t诤\n諏\t诹\n諑\t诼\n諒\t谅\n論\t论\n諗\t谂\n諛\t谀\n諜\t谍\n諝\t谞\n諞\t谝\n諡\t谥\n諢\t诨\n諤\t谔\n諦\t谛\n諧\t谐\n諫\t谏\n諭\t谕\n諮\t咨\n諱\t讳\n諳\t谙\n諶\t谌\n諷\t讽\n諸\t诸\n諺\t谚\n諼\t谖\n諾\t诺\n謀\t谋\n謁\t谒\n謂\t谓\n謄\t誊\n謅\t诌\n謊\t谎\n謎\t谜\n謐\t谧\n謔\t谑\n謖\t谡\n謗\t谤\n謙\t谦\n謚\t谥\n講\t讲\n謝\t谢\n謠\t谣\n謡\t谣\n謨\t谟\n謫\t谪\n謬\t谬\n謭\t谫\n謳\t讴\n謹\t谨\n謾\t谩\n譁\t哗\n證\t证\n譎\t谲\n譏\t讥\n譖\t谮\n識\t识\n譙\t谯\n譚\t谭\n譜\t谱\n譟\t噪\n譫\t谵\n譭\t毁\n譯\t译\n議\t议\n譴\t谴\n護\t护\n譸\t诪\n譽\t誉\n譾\t谫\n讀\t读\n讅\t谉\n變\t变\n讋\t詟\n讌\t䜩\n讎\t雠\n讒\t谗\n讓\t让\n讕\t谰\n讖\t谶\n讚\t赞\n讜\t谠\n讞\t谳\n谿\t溪\n豈\t岂\n豎\t竖\n豐\t丰\n豔\t艳\n豬\t猪\n豶\t豮\n貍\t狸\n貓\t猫\n貙\t䝙\n貝\t贝\n貞\t贞\n貟\t贠\n負\t负\n財\t财\n貢\t贡\n貧\t贫\n貨\t货\n販\t贩\n貪\t贪\n貫\t贯\n責\t责\n貯\t贮\n貰\t贳\n貲\t赀\n貳\t贰\n貴\t贵\n貶\t贬\n買\t买\n貸\t贷\n貺\t贶\n費\t费\n貼\t贴\n貽\t贻\n貿\t贸\n賀\t贺\n賁\t贲\n賂\t赂\n賃\t赁\n賄\t贿\n賅\t赅\n資\t资\n賈\t贾\n賊\t贼\n賑\t赈\n賒\t赊\n賓\t宾\n賕\t赇\n賙\t赒\n賚\t赉\n賜\t赐\n賞\t赏\n賠\t赔\n賡\t赓\n賢\t贤\n賣\t卖\n賤\t贱\n賦\t赋\n賧\t赕\n質\t质\n賫\t赍\n賬\t账\n賭\t赌\n賰\t䞐\n賴\t赖\n賵\t赗\n賺\t赚\n賻\t赙\n購\t购\n賽\t赛\n賾\t赜\n贄\t贽\n贅\t赘\n贇\t赟\n贈\t赠\n贊\t赞\n贋\t赝\n贍\t赡\n贏\t赢\n贐\t赆\n贓\t赃\n贔\t赑\n贖\t赎\n贗\t赝\n贛\t赣\n贜\t赃\n赬\t赪\n趕\t赶\n趙\t赵\n趨\t趋\n趲\t趱\n跡\t迹\n踐\t践\n踰\t逾\n踴\t踊\n蹌\t跄\n蹕\t跸\n蹟\t迹\n蹠\t跖\n蹣\t蹒\n蹤\t踪\n蹺\t跷\n躂\t跶\n躉\t趸\n躊\t踌\n躋\t跻\n躍\t跃\n躎\t䟢\n躑\t踯\n躒\t跞\n躓\t踬\n躕\t蹰\n躚\t跹\n躡\t蹑\n躥\t蹿\n躦\t躜\n躪\t躏\n軀\t躯\n車\t车\n軋\t轧\n軌\t轨\n軍\t军\n軑\t轪\n軒\t轩\n軔\t轫\n軛\t轭\n軟\t软\n軤\t轷\n軫\t轸\n軲\t轱\n軸\t轴\n軹\t轵\n軺\t轺\n軻\t轲\n軼\t轶\n軾\t轼\n較\t较\n輅\t辂\n輇\t辁\n輈\t辀\n載\t载\n輊\t轾\n輒\t辄\n輓\t挽\n輔\t辅\n輕\t轻\n輛\t辆\n輜\t辎\n輝\t辉\n輞\t辋\n輟\t辍\n輥\t辊\n輦\t辇\n輩\t辈\n輪\t轮\n輬\t辌\n輯\t辑\n輳\t辏\n輸\t输\n輻\t辐\n輼\t辒\n輾\t辗\n輿\t舆\n轀\t辒\n轂\t毂\n轄\t辖\n轅\t辕\n轆\t辘\n轉\t转\n轍\t辙\n轎\t轿\n轔\t辚\n轟\t轰\n轡\t辔\n轢\t轹\n轤\t轳\n辦\t办\n辭\t辞\n辮\t辫\n辯\t辩\n農\t农\n迴\t回\n逕\t径\n這\t这\n連\t连\n週\t周\n進\t进\n遊\t游\n運\t运\n過\t过\n達\t达\n違\t违\n遙\t遥\n遜\t逊\n遞\t递\n遠\t远\n遡\t溯\n適\t适\n遲\t迟\n遶\t绕\n遷\t迁\n選\t选\n遺\t遗\n遼\t辽\n邁\t迈\n還\t还\n邇\t迩\n邊\t边\n邏\t逻\n邐\t逦\n郟\t郏\n郵\t邮\n鄆\t郓\n鄉\t乡\n鄒\t邹\n鄔\t邬\n鄖\t郧\n鄧\t邓\n鄭\t郑\n鄰\t邻\n鄲\t郸\n鄴\t邺\n鄶\t郐\n鄺\t邝\n酇\t酂\n酈\t郦\n醃\t腌\n醖\t酝\n醜\t丑\n醞\t酝\n醟\t蒏\n醣\t糖\n醫\t医\n醬\t酱\n醱\t酦\n釀\t酿\n釁\t衅\n釃\t酾\n釅\t酽\n釋\t释\n釐\t厘\n釒\t钅\n釓\t钆\n釔\t钇\n釕\t钌\n釗\t钊\n釘\t钉\n釙\t钋\n針\t针\n釣\t钓\n釤\t钐\n釦\t扣\n釧\t钏\n釩\t钒\n釵\t钗\n釷\t钍\n釹\t钕\n釺\t钎\n釾\t䥺\n鈀\t钯\n鈁\t钫\n鈃\t钘\n鈄\t钭\n鈅\t钥\n鈈\t钚\n鈉\t钠\n鈍\t钝\n鈎\t钩\n鈐\t钤\n鈑\t钣\n鈒\t钑\n鈔\t钞\n鈕\t钮\n鈞\t钧\n鈡\t钟\n鈣\t钙\n鈥\t钬\n鈦\t钛\n鈧\t钪\n鈮\t铌\n鈰\t铈\n鈳\t钶\n鈴\t铃\n鈷\t钴\n鈸\t钹\n鈹\t铍\n鈺\t钰\n鈽\t钸\n鈾\t铀\n鈿\t钿\n鉀\t钾\n鉅\t巨\n鉆\t钻\n鉈\t铊\n鉉\t铉\n鉋\t铇\n鉍\t铋\n鉑\t铂\n鉕\t钷\n鉗\t钳\n鉚\t铆\n鉛\t铅\n鉞\t钺\n鉢\t钵\n鉤\t钩\n鉦\t钲\n鉬\t钼\n鉭\t钽\n鉳\t锫\n鉶\t铏\n鉸\t铰\n鉺\t铒\n鉻\t铬\n鉿\t铪\n銀\t银\n銃\t铳\n銅\t铜\n銍\t铚\n銑\t铣\n銓\t铨\n銖\t铢\n銘\t铭\n銚\t铫\n銛\t铦\n銜\t衔\n銠\t铑\n銣\t铷\n銥\t铱\n銦\t铟\n銨\t铵\n銩\t铥\n銪\t铕\n銫\t铯\n銬\t铐\n銱\t铞\n銳\t锐\n銷\t销\n銹\t锈\n銻\t锑\n銼\t锉\n鋁\t铝\n鋃\t锒\n鋅\t锌\n鋇\t钡\n鋌\t铤\n鋏\t铗\n鋒\t锋\n鋙\t铻\n鋝\t锊\n鋟\t锓\n鋣\t铘\n鋤\t锄\n鋥\t锃\n鋦\t锔\n鋨\t锇\n鋩\t铓\n鋪\t铺\n鋭\t锐\n鋮\t铖\n鋯\t锆\n鋰\t锂\n鋱\t铽\n鋶\t锍\n鋸\t锯\n鋼\t钢\n錁\t锞\n錄\t录\n錆\t锖\n錇\t锫\n錈\t锩\n錏\t铔\n錐\t锥\n錒\t锕\n錕\t锟\n錘\t锤\n錙\t锱\n錚\t铮\n錛\t锛\n錟\t锬\n錠\t锭\n錡\t锜\n錢\t钱\n錦\t锦\n錨\t锚\n錩\t锠\n錫\t锡\n錮\t锢\n錯\t错\n録\t录\n錳\t锰\n錶\t表\n錸\t铼\n錼\t镎\n鍀\t锝\n鍁\t锨\n鍃\t锪\n鍅\t钫\n鍆\t钔\n鍇\t锴\n鍈\t锳\n鍊\t炼\n鍋\t锅\n鍍\t镀\n鍔\t锷\n鍘\t铡\n鍚\t钖\n鍛\t锻\n鍠\t锽\n鍤\t锸\n鍥\t锲\n鍩\t锘\n鍬\t锹\n鍰\t锾\n鍵\t键\n鍶\t锶\n鍺\t锗\n鍼\t针\n鍾\t钟\n鎂\t镁\n鎄\t锿\n鎇\t镅\n鎊\t镑\n鎌\t镰\n鎔\t镕\n鎖\t锁\n鎘\t镉\n鎚\t锤\n鎛\t镈\n鎡\t镃\n鎢\t钨\n鎣\t蓥\n鎦\t镏\n鎧\t铠\n鎩\t铩\n鎪\t锼\n鎬\t镐\n鎭\t镇\n鎮\t镇\n鎰\t镒\n鎲\t镋\n鎳\t镍\n鎵\t镓\n鎶\t鿔\n鎸\t镌\n鎿\t镎\n鏃\t镞\n鏇\t旋\n鏈\t链\n鏌\t镆\n鏍\t镙\n鏐\t镠\n鏑\t镝\n鏗\t铿\n鏘\t锵\n鏜\t镗\n鏝\t镘\n鏞\t镛\n鏟\t铲\n鏡\t镜\n鏢\t镖\n鏤\t镂\n鏨\t錾\n鏰\t镚\n鏵\t铧\n鏷\t镤\n鏹\t镪\n鏺\t䥽\n鏽\t锈\n鐃\t铙\n鐋\t铴\n鐐\t镣\n鐒\t铹\n鐓\t镦\n鐔\t镡\n鐘\t钟\n鐙\t镫\n鐝\t镢\n鐠\t镨\n鐥\t䦅\n鐦\t锎\n鐧\t锏\n鐨\t镄\n鐫\t镌\n鐮\t镰\n鐯\t䦃\n鐲\t镯\n鐳\t镭\n鐵\t铁\n鐶\t镮\n鐸\t铎\n鐺\t铛\n鐿\t镱\n鑄\t铸\n鑊\t镬\n鑌\t镔\n鑑\t鉴\n鑒\t鉴\n鑔\t镲\n鑕\t锧\n鑞\t镴\n鑠\t铄\n鑣\t镳\n鑥\t镥\n鑭\t镧\n鑰\t钥\n鑱\t镵\n鑲\t镶\n鑷\t镊\n鑹\t镩\n鑼\t锣\n鑽\t钻\n鑾\t銮\n鑿\t凿\n钁\t镢\n钂\t镋\n長\t长\n門\t门\n閂\t闩\n閃\t闪\n閆\t闫\n閈\t闬\n閉\t闭\n開\t开\n閌\t闶\n閎\t闳\n閏\t闰\n閑\t闲\n閒\t闲\n間\t间\n閔\t闵\n閘\t闸\n閡\t阂\n閣\t阁\n閤\t合\n閥\t阀\n閨\t闺\n閩\t闽\n閫\t阃\n閬\t阆\n閭\t闾\n閱\t阅\n閲\t阅\n閶\t阊\n閹\t阉\n閻\t阎\n閼\t阏\n閽\t阍\n閾\t阈\n閿\t阌\n闃\t阒\n闆\t板\n闇\t暗\n闈\t闱\n闊\t阔\n闋\t阕\n闌\t阑\n闍\t阇\n闐\t阗\n闒\t阘\n闓\t闿\n闔\t阖\n闕\t阙\n闖\t闯\n關\t关\n闞\t阚\n闠\t阓\n闡\t阐\n闢\t辟\n闤\t阛\n闥\t闼\n陘\t陉\n陝\t陕\n陞\t升\n陣\t阵\n陰\t阴\n陳\t陈\n陸\t陆\n陽\t阳\n隉\t陧\n隊\t队\n階\t阶\n隕\t陨\n際\t际\n隨\t随\n險\t险\n隯\t陦\n隱\t隐\n隴\t陇\n隸\t隶\n隻\t只\n雋\t隽\n雖\t虽\n雙\t双\n雛\t雏\n雜\t杂\n雞\t鸡\n離\t离\n難\t难\n雲\t云\n電\t电\n霑\t沾\n霢\t霡\n霧\t雾\n霽\t霁\n靂\t雳\n靄\t霭\n靆\t叇\n靈\t灵\n靉\t叆\n靚\t靓\n靜\t静\n靝\t靔\n靦\t腼\n靨\t靥\n鞏\t巩\n鞝\t绱\n鞦\t秋\n鞽\t鞒\n韁\t缰\n韃\t鞑\n韆\t千\n韉\t鞯\n韋\t韦\n韌\t韧\n韍\t韨\n韓\t韩\n韙\t韪\n韜\t韬\n韝\t鞲\n韞\t韫\n韻\t韵\n響\t响\n頁\t页\n頂\t顶\n頃\t顷\n項\t项\n順\t顺\n頇\t顸\n須\t须\n頊\t顼\n頌\t颂\n頎\t颀\n頏\t颃\n預\t预\n頑\t顽\n頒\t颁\n頓\t顿\n頗\t颇\n領\t领\n頜\t颌\n頡\t颉\n頤\t颐\n頦\t颏\n頭\t头\n頮\t颒\n頰\t颊\n頲\t颋\n頴\t颕\n頷\t颔\n頸\t颈\n頹\t颓\n頻\t频\n頽\t颓\n顆\t颗\n題\t题\n額\t额\n顎\t颚\n顏\t颜\n顒\t颙\n顓\t颛\n顔\t颜\n願\t愿\n顙\t颡\n顛\t颠\n類\t类\n顢\t颟\n顥\t颢\n顧\t顾\n顫\t颤\n顬\t颥\n顯\t显\n顰\t颦\n顱\t颅\n顳\t颞\n顴\t颧\n風\t风\n颭\t飐\n颮\t飑\n颯\t飒\n颱\t台\n颳\t刮\n颶\t飓\n颸\t飔\n颺\t飏\n颻\t飖\n颼\t飕\n飀\t飗\n飄\t飘\n飆\t飙\n飈\t飚\n飛\t飞\n飠\t饣\n飢\t饥\n飣\t饤\n飥\t饦\n飩\t饨\n飪\t饪\n飫\t饫\n飭\t饬\n飯\t饭\n飱\t飧\n飲\t饮\n飴\t饴\n飼\t饲\n飽\t饱\n飾\t饰\n飿\t饳\n餃\t饺\n餄\t饸\n餅\t饼\n餈\t糍\n餉\t饷\n養\t养\n餌\t饵\n餎\t饹\n餏\t饻\n餑\t饽\n餒\t馁\n餓\t饿\n餕\t馂\n餖\t饾\n餘\t余\n餚\t肴\n餛\t馄\n餜\t馃\n餞\t饯\n餡\t馅\n館\t馆\n餬\t糊\n餱\t糇\n餳\t饧\n餵\t喂\n餶\t馉\n餷\t馇\n餺\t馎\n餼\t饩\n餾\t馏\n餿\t馊\n饁\t馌\n饃\t馍\n饅\t馒\n饈\t馐\n饉\t馑\n饊\t馓\n饋\t馈\n饌\t馔\n饑\t饥\n饒\t饶\n饗\t飨\n饜\t餍\n饞\t馋\n饢\t馕\n馬\t马\n馭\t驭\n馮\t冯\n馱\t驮\n馳\t驰\n馴\t驯\n馹\t驲\n駁\t驳\n駐\t驻\n駑\t驽\n駒\t驹\n駔\t驵\n駕\t驾\n駘\t骀\n駙\t驸\n駛\t驶\n駝\t驼\n駟\t驷\n駡\t骂\n駢\t骈\n駭\t骇\n駰\t骃\n駱\t骆\n駸\t骎\n駿\t骏\n騁\t骋\n騂\t骍\n騅\t骓\n騌\t骔\n騍\t骒\n騎\t骑\n騏\t骐\n騖\t骛\n騙\t骗\n騤\t骙\n騧\t䯄\n騫\t骞\n騭\t骘\n騮\t骝\n騰\t腾\n騶\t驺\n騷\t骚\n騸\t骟\n騾\t骡\n驀\t蓦\n驁\t骜\n驂\t骖\n驃\t骠\n驄\t骢\n驅\t驱\n驊\t骅\n驌\t骕\n驍\t骁\n驏\t骣\n驕\t骄\n驗\t验\n驚\t惊\n驛\t驿\n驟\t骤\n驢\t驴\n驤\t骧\n驥\t骥\n驦\t骦\n驪\t骊\n驫\t骉\n骯\t肮\n髏\t髅\n髒\t脏\n體\t体\n髕\t髌\n髖\t髋\n髮\t发\n鬆\t松\n鬍\t胡\n鬚\t须\n鬢\t鬓\n鬥\t斗\n鬧\t闹\n鬨\t哄\n鬩\t阋\n鬮\t阄\n鬱\t郁\n鬹\t鬶\n魎\t魉\n魘\t魇\n魚\t鱼\n魛\t鱽\n魢\t鱾\n魨\t鲀\n魯\t鲁\n魴\t鲂\n魷\t鱿\n魺\t鲄\n鮁\t鲅\n鮃\t鲆\n鮊\t鲌\n鮋\t鲉\n鮍\t鲏\n鮎\t鲇\n鮐\t鲐\n鮑\t鲍\n鮒\t鲋\n鮓\t鲊\n鮚\t鲒\n鮜\t鲘\n鮝\t鲞\n鮞\t鲕\n鮣\t䲟\n鮦\t鲖\n鮪\t鲔\n鮫\t鲛\n鮭\t鲑\n鮮\t鲜\n鮳\t鲓\n鮶\t鲪\n鮺\t鲝\n鯀\t鲧\n鯁\t鲠\n鯇\t鲩\n鯉\t鲤\n鯊\t鲨\n鯒\t鲬\n鯔\t鲻\n鯕\t鲯\n鯖\t鲭\n鯗\t鲞\n鯛\t鲷\n鯝\t鲴\n鯡\t鲱\n鯢\t鲵\n鯤\t鲲\n鯧\t鲳\n鯨\t鲸\n鯪\t鲮\n鯫\t鲰\n鯰\t鲶\n鯴\t鲺\n鯷\t鳀\n鯽\t鲫\n鯿\t鳊\n鰁\t鳈\n鰂\t鲗\n鰃\t鳂\n鰆\t䲠\n鰈\t鲽\n鰉\t鳇\n鰌\t䲡\n鰍\t鳅\n鰏\t鲾\n鰐\t鳄\n鰒\t鳆\n鰓\t鳃\n鰛\t鳁\n鰜\t鳒\n鰟\t鳑\n鰠\t鳋\n鰣\t鲥\n鰥\t鳏\n鰧\t䲢\n鰨\t鳎\n鰩\t鳐\n鰭\t鳍\n鰮\t鳁\n鰱\t鲢\n鰲\t鳌\n鰳\t鳓\n鰵\t鳘\n鰷\t鲦\n鰹\t鲣\n鰺\t鲹\n鰻\t鳗\n鰼\t鳛\n鰾\t鳔\n鱂\t鳉\n鱅\t鳙\n鱈\t鳕\n鱉\t鳖\n鱒\t鳟\n鱔\t鳝\n鱖\t鳜\n鱗\t鳞\n鱘\t鲟\n鱝\t鲼\n鱟\t鲎\n鱠\t鲙\n鱣\t鳣\n鱤\t鳡\n鱧\t鳢\n鱨\t鲿\n鱭\t鲚\n鱯\t鳠\n鱷\t鳄\n鱸\t鲈\n鱺\t鲡\n鳥\t鸟\n鳧\t凫\n鳩\t鸠\n鳬\t凫\n鳲\t鸤\n鳳\t凤\n鳴\t鸣\n鳶\t鸢\n鳾\t䴓\n鴆\t鸩\n鴇\t鸨\n鴉\t鸦\n鴒\t鸰\n鴕\t鸵\n鴛\t鸳\n鴝\t鸲\n鴞\t鸮\n鴟\t鸱\n鴣\t鸪\n鴦\t鸯\n鴨\t鸭\n鴯\t鸸\n鴰\t鸹\n鴴\t鸻\n鴷\t䴕\n鴻\t鸿\n鴿\t鸽\n鵁\t䴔\n鵂\t鸺\n鵃\t鸼\n鵐\t鹀\n鵑\t鹃\n鵒\t鹆\n鵓\t鹁\n鵜\t鹈\n鵝\t鹅\n鵠\t鹄\n鵡\t鹉\n鵪\t鹌\n鵬\t鹏\n鵮\t鹐\n鵯\t鹎\n鵰\t雕\n鵲\t鹊\n鵷\t鹓\n鵾\t鹍\n鶄\t䴖\n鶇\t鸫\n鶉\t鹑\n鶊\t鹒\n鶓\t鹋\n鶖\t鹙\n鶘\t鹕\n鶚\t鹗\n鶡\t鹖\n鶥\t鹛\n鶩\t鹜\n鶪\t䴗\n鶬\t鸧\n鶯\t莺\n鶲\t鹟\n鶴\t鹤\n鶹\t鹠\n鶺\t鹡\n鶻\t鹘\n鶼\t鹣\n鶿\t鹚\n鷀\t鹚\n鷁\t鹢\n鷂\t鹞\n鷄\t鸡\n鷉\t䴘\n鷊\t鹝\n鷓\t鹧\n鷖\t鹥\n鷗\t鸥\n鷙\t鸷\n鷚\t鹨\n鷥\t鸶\n鷦\t鹪\n鷫\t鹔\n鷯\t鹩\n鷲\t鹫\n鷳\t鹇\n鷴\t鹇\n鷸\t鹬\n鷹\t鹰\n鷺\t鹭\n鷽\t鸴\n鸂\t㶉\n鸇\t鹯\n鸊\t䴙\n鸌\t鹱\n鸏\t鹲\n鸕\t鸬\n鸘\t鹴\n鸚\t鹦\n鸛\t鹳\n鸝\t鹂\n鸞\t鸾\n鹵\t卤\n鹹\t咸\n鹺\t鹾\n鹼\t碱\n鹽\t盐\n麗\t丽\n麥\t麦\n麩\t麸\n麪\t面\n麫\t面\n麯\t曲\n麴\t曲\n麵\t面\n麼\t么\n麽\t么\n黃\t黄\n黌\t黉\n點\t点\n黨\t党\n黲\t黪\n黴\t霉\n黶\t黡\n黷\t黩\n黽\t黾\n黿\t鼋\n鼂\t鼌\n鼉\t鼍\n鼕\t冬\n鼴\t鼹\n齊\t齐\n齋\t斋\n齎\t赍\n齏\t齑\n齒\t齿\n齔\t龀\n齕\t龁\n齗\t龂\n齙\t龅\n齜\t龇\n齟\t龃\n齠\t龆\n齡\t龄\n齣\t出\n齦\t龈\n齧\t啮\n齪\t龊\n齬\t龉\n齲\t龋\n齶\t腭\n齷\t龌\n龍\t龙\n龎\t厐\n龐\t庞\n龑\t䶮\n龔\t龚\n龕\t龛\n龜\t龟\n鿁\t䜤\n鿓\t鿒\n𠁞\t𠀾\n𡃕\t𠴛\n𡅏\t𠲥\n𡑍\t𫭼\n𡑭\t𡋗\n𡓾\t𡋀\n𡔖\t𡍣\n𡮉\t𡭜\n𡮣\t𡭬\n𡳳\t𡳃\n𢣚\t𢘝\n𢶫\t𢫞\n𢹿\t𢬦\n𣞻\t𣘓\n𣠩\t𣞎\n𣠲\t𣑶\n𤁣\t𣺽\n𤅶\t𣷷\n𤓩\t𤊰\n𤳸\t𤳄\n𥊝\t𥅿\n𥌃\t𥅘\n𥕥\t𥐰\n𥖅\t𥐯\n𥗽\t𬒗\n𥸠\t𥮋\n𥼽\t𥹥\n𦘧\t𡳒\n𦣎\t𦟗\n𧟀\t𧝧\n𨤻\t𨤰\n𨧀\t𬭊\n𨨏\t𬭛\n𨭆\t𬭶\n𨭎\t𬭳\n𩠴\t𩠠\n𰻞\t𰻝","一坏\t一坯\n一目瞭然\t一目了然\n七逕\t七迳\n上逕\t上迳\n上鍊\t上链\n不可貲計\t不可赀计\n不瞭解\t不了解\n么麼\t幺麽\n么麽\t幺麽\n九逕山\t九迳山\n乾乾淨淨\t干干净净\n乾乾脆脆\t干干脆脆\n乾亨\t乾亨\n乾佑縣\t乾佑县\n乾元\t乾元\n乾化三年\t乾化三年\n乾化二年\t乾化二年\n乾化五年\t乾化五年\n乾化元年\t乾化元年\n乾化四年\t乾化四年\n乾化年間\t乾化年间\n乾卦\t乾卦\n乾嘉\t乾嘉\n乾圖\t乾图\n乾坤\t乾坤\n乾坤一擲\t乾坤一掷\n乾坤再造\t乾坤再造\n乾坤大挪移\t乾坤大挪移\n乾宅\t乾宅\n乾安縣\t乾安县\n乾安鎮\t乾安镇\n乾定\t乾定\n乾寧\t乾宁\n乾封\t乾封\n乾州\t乾州\n乾德\t乾德\n乾斷\t乾断\n乾斷食\t干断食\n乾旦\t乾旦\n乾明\t乾明\n乾曜\t乾曜\n乾清宮\t乾清宫\n乾盛世\t乾盛世\n乾祐\t乾祐\n乾符\t乾符\n乾紅\t干红\n乾統\t乾统\n乾綱\t乾纲\n乾縣\t乾县\n乾興\t乾兴\n乾象\t乾象\n乾造\t乾造\n乾道\t乾道\n乾闥婆\t乾闼婆\n乾陵\t乾陵\n乾隆\t乾隆\n乾隆年間\t乾隆年间\n乾隆皇帝\t乾隆皇帝\n仇讎\t仇雠\n以免藉口\t以免借口\n以功覆過\t以功覆过\n任筆沈詩\t任笔沈诗\n侔德覆載\t侔德覆载\n傢俱\t家具\n傷亡枕藉\t伤亡枕藉\n允祕\t允祕\n八濛山\t八濛山\n其陰多蒐\t其阴多蒐\n凌藉\t凌借\n出醜狼藉\t出丑狼藉\n函覆\t函复\n剋架\t剋架\n剋毒\t剋毒\n千鍾粟\t千锺粟\n南氾\t南氾\n南逕\t南迳\n反反覆覆\t反反复复\n反覆\t反复\n反覆思維\t反复思维\n反覆思量\t反复思量\n反覆性\t反复性\n名覆金甌\t名复金瓯\n吳祕\t吴祕\n吳育昇\t吴育昇\n哪吒\t哪吒\n回覆\t回复\n土坏\t土坯\n坏土\t坯土\n坏子\t坯子\n坏布\t坯布\n坏戶\t坯户\n墨沈沈\t墨沉沉\n壺裏乾坤\t壶里乾坤\n夥多\t夥多\n夥頤\t夥颐\n大目乾連冥間救母變文\t大目乾连冥间救母变文\n宫商角徵羽\t宫商角徵羽\n射覆\t射覆\n尼乾子\t尼乾子\n尼乾陀\t尼乾陀\n年釐\t年釐\n幺麼\t幺麽\n幺麼小丑\t幺麽小丑\n幺麼小醜\t幺麽小丑\n康乾\t康乾\n張昇\t张昇\n張法乾\t张法乾\n彷彿\t仿佛\n彷徨\t彷徨\n後梁乾化\t后梁乾化\n徐胤昇\t徐胤昇\n復甦\t复苏\n徵弦\t徵弦\n徵絃\t徵弦\n徵羽摩柯\t徵羽摩柯\n徵聲\t徵声\n徵調\t徵调\n徵音\t徵音\n情有獨鍾\t情有独钟\n想像\t想像\n意志消沈\t意志消沉\n慰藉\t慰藉\n慰藉着\t慰藉着\n憑藉\t凭借\n憑藉着\t凭借着\n懷釐\t怀釐\n成甦\t成甦\n所費不貲\t所费不赀\n手鍊\t手链\n打坏\t打坯\n扞格\t扞格\n扭轉乾坤\t扭转乾坤\n批覆\t批复\n找藉口\t找借口\n折戟沈沙\t折戟沉沙\n折戟沈河\t折戟沉河\n拉坏\t拉坯\n拉鍊\t拉链\n拉鍊工程\t拉链工程\n拜覆\t拜复\n挨剋\t挨剋\n捏坏\t捏坯\n擊沈\t击沉\n據瞭解\t据了解\n文錦覆阱\t文锦覆阱\n於世成\t於世成\n於乎\t於乎\n於仲完\t於仲完\n於倫\t於伦\n於其一\t於其一\n於則\t於则\n於勇明\t於勇明\n於呼哀哉\t於呼哀哉\n於單\t於单\n於坦\t於坦\n於崇文\t於崇文\n於忠祥\t於忠祥\n於惟一\t於惟一\n於戲\t於戏\n於敖\t於敖\n於梨華\t於梨华\n於清言\t於清言\n於潛\t於潜\n於琳\t於琳\n於穆\t於穆\n於竹屋\t於竹屋\n於菟\t於菟\n於邑\t於邑\n於陵子\t於陵子\n旋乾轉坤\t旋乾转坤\n旋轉乾坤\t旋转乾坤\n旋轉乾坤之力\t旋转乾坤之力\n明瞭\t明了\n明覆\t明复\n昏沈\t昏沉\n春蒐\t春蒐\n春釐\t春釐\n暗沈沈\t暗沉沉\n書中自有千鍾粟\t书中自有千锺粟\n有序\t有序\n朝乾夕惕\t朝乾夕惕\n木吒\t木吒\n李乾德\t李乾德\n李昇\t李昇\n李昇勳\t李昇勋\n李澤鉅\t李泽钜\n李祕\t李祕\n李鍊福\t李链福\n李鍾郁\t李锺郁\n束脩\t束脩\n東氾\t东氾\n林甦\t林甦\n校讎\t校雠\n梁乾化\t梁乾化\n梁昇卿\t梁昇卿\n梁章鉅\t梁章钜\n楊甦棣\t杨甦棣\n楊聯陞\t杨联陞\n樊於期\t樊於期\n橡椀\t橡椀\n死氣沈沈\t死气沉沉\n段脩\t段脩\n毛坏\t毛坯\n水逕\t水迳\n氾勝之\t氾胜之\n氾南\t氾南\n氾國\t氾国\n氾水\t氾水\n沈下\t沉下\n沈不住氣\t沉不住气\n沈住氣\t沉住气\n沈冤\t沉冤\n沈厚\t沉厚\n沈吟\t沉吟\n沈寂\t沉寂\n沈得住氣\t沉得住气\n沈思\t沉思\n沈思往事\t沉思往事\n沈悶\t沉闷\n沈沒\t沉没\n沈沒成本\t沉没成本\n沈浮\t沉浮\n沈浸\t沉浸\n沈浸於\t沉浸于\n沈淪\t沉沦\n沈湎\t沉湎\n沈湎酒色\t沉湎酒色\n沈溺\t沉溺\n沈滯\t沉滞\n沈滯性\t沉滞性\n沈澱\t沉淀\n沈澱出來\t沉淀出来\n沈澱劑\t沉淀剂\n沈澱法\t沉淀法\n沈澱物\t沉淀物\n沈濁\t沉浊\n沈甸甸\t沉甸甸\n沈痛\t沉痛\n沈痼\t沉痼\n沈痾\t沉疴\n沈睡\t沉睡\n沈睡不醒\t沉睡不醒\n沈砂池\t沉砂池\n沈積\t沉积\n沈積岩\t沉积岩\n沈積石\t沉积石\n沈筒\t沉筒\n沈船\t沉船\n沈落\t沉落\n沈詩任筆\t沈诗任笔\n沈迷\t沉迷\n沈迷不醒\t沉迷不醒\n沈醉\t沉醉\n沈重\t沉重\n沈降\t沉降\n沈陷\t沉陷\n沈靜\t沉静\n沈靜下來\t沉静下来\n沈香\t沉香\n沈鬱\t沉郁\n沈魚落雁\t沉鱼落雁\n沈默\t沉默\n沈默不語\t沉默不语\n沈默寡言\t沉默寡言\n沙逕\t沙迳\n河逕\t河迳\n流徵\t流徵\n浪蕩乾坤\t浪荡乾坤\n浮沈\t浮沉\n海哩\t海里\n深沈\t深沉\n深沈不露\t深沉不露\n溫昇豪\t温昇豪\n滑藉\t滑借\n烏昇\t乌昇\n烏沈沈\t乌沉沉\n烏逕\t乌迳\n無序\t无序\n狐藉虎威\t狐借虎威\n王彥昇\t王彦昇\n珍珠項鍊\t珍珠项链\n甚夥\t甚夥\n甚鉅\t甚钜\n甦生\t苏生\n甦醒\t苏醒\n申昇勳\t申昇勋\n申覆\t申复\n畢昇\t毕昇\n發覆\t发覆\n盧象昇\t卢象昇\n目劄\t目劄\n瞭哨\t瞭哨\n瞭如\t了如\n瞭如指掌\t了如指掌\n瞭望\t瞭望\n瞭然\t了然\n瞭然於心\t了然于心\n瞭若指掌\t了若指掌\n瞭解\t了解\n瞭解到\t了解到\n破釜沈舟\t破釜沉舟\n磚坏\t砖坯\n示覆\t示复\n社逕\t社迳\n祕丕笈\t祕丕笈\n祕彭祖\t祕彭祖\n祕瓊\t祕琼\n祝釐\t祝釐\n神祇\t神祇\n稟覆\t禀复\n竺乾\t竺乾\n答覆\t答复\n篤麼\t笃麽\n簡單明瞭\t简单明了\n籌畫\t筹划\n素藉\t素借\n老態龍鍾\t老态龙钟\n耳沈\t耳沉\n肉脩\t肉脩\n肘手鍊足\t肘手链足\n胤祕\t胤祕\n脩敬\t脩敬\n脩炳\t脩炳\n脩脡\t脩脡\n脩脯\t脩脯\n脩金\t脩金\n脫坏\t脱坯\n腶脩\t腶脩\n英哩\t英里\n茅蒐\t茅蒐\n茵藉\t茵借\n萬鍾\t万锺\n落雁沈魚\t落雁沉鱼\n蒐于紅\t蒐于红\n蒐於紅\t蒐于红\n蒐狩\t蒐狩\n蒐獮\t蒐狝\n蒐獵\t蒐猎\n蒐田\t蒐田\n蒐畋\t蒐畋\n蒐苗\t蒐苗\n蒜薹\t蒜薹\n蔣昇\t蒋昇\n蕓薹\t芸薹\n蕩覆\t荡覆\n蕭乾\t萧乾\n藉代\t借代\n藉以\t借以\n藉助\t借助\n藉助於\t借助于\n藉卉\t借卉\n藉口\t借口\n藉喻\t借喻\n藉寇兵\t借寇兵\n藉寇兵齎盜糧\t借寇兵赍盗粮\n藉手\t借手\n藉據\t借据\n藉故\t借故\n藉故推辭\t借故推辞\n藉方\t借方\n藉條\t借条\n藉槁\t借槁\n藉機\t借机\n藉此\t借此\n藉此機會\t借此机会\n藉甚\t借甚\n藉由\t借由\n藉着\t借着\n藉端\t借端\n藉端生事\t借端生事\n藉箸代籌\t借箸代筹\n藉草枕塊\t借草枕块\n藉藉\t藉藉\n藉藉无名\t藉藉无名\n藉詞\t借词\n藉讀\t借读\n藉資\t借资\n衹得\t只得\n衹見樹木\t只见树木\n衹見樹木不見森林\t只见树木不见森林\n袁祕\t袁祕\n袖裏乾坤\t袖里乾坤\n袷袢\t袷袢\n製坏\t制坯\n覆上\t覆上\n覆住\t覆住\n覆信\t复信\n覆冒\t覆冒\n覆呈\t复呈\n覆命\t复命\n覆墓\t复墓\n覆宗\t覆宗\n覆帳\t复帐\n覆幬\t覆帱\n覆成\t覆成\n覆按\t复按\n覆文\t复文\n覆杯\t覆杯\n覆校\t复校\n覆瓿\t覆瓿\n覆盂\t覆盂\n覆盆\t覆盆\n覆盆子\t覆盆子\n覆盤\t覆盘\n覆育\t覆育\n覆蕉尋鹿\t覆蕉寻鹿\n覆逆\t覆逆\n覆醢\t覆醢\n覆醬瓿\t覆酱瓿\n覆電\t复电\n覆露\t覆露\n覆鹿尋蕉\t覆鹿寻蕉\n覆鹿遺蕉\t覆鹿遗蕉\n覆鼎\t覆鼎\n見覆\t见复\n角徵\t角徵\n角徵羽\t角徵羽\n計畫\t计划\n許甦魂\t许甦魂\n變徵\t变徵\n變徵之聲\t变徵之声\n變徵之音\t变徵之音\n讎定\t雠定\n谿工\t谿工\n貂覆額\t貂覆额\n買臣覆水\t买臣覆水\n赤石逕\t赤石迳\n踅門瞭戶\t踅门了户\n躪藉\t躏借\n載沈載浮\t载沉载浮\n載浮載沈\t载浮载沉\n辛祕\t辛祕\n逆釐\t逆釐\n逕口\t迳口\n逕聯\t迳联\n逕頭\t迳头\n郭子乾\t郭子乾\n酒逢知己千鍾少\t酒逢知己千锺少\n醞藉\t酝借\n重覆\t重复\n金吒\t金吒\n金昇玟\t金昇玟\n金鍊\t金链\n鈞覆\t钧复\n鉅子\t钜子\n鉅萬\t钜万\n鉅防\t钜防\n鉸鍊\t铰链\n銀鍊\t银链\n鋼坏\t钢坯\n錢鍾書\t钱锺书\n鍊墜\t链坠\n鍊子\t链子\n鍊形\t链形\n鍊條\t链条\n鍊錘\t链锤\n鍊鎖\t链锁\n鍛鍾\t锻锺\n鍾繇\t锺繇\n鍾萬梅\t锺万梅\n鍾重發\t锺重发\n鍾鍛\t锺锻\n鍾馗\t锺馗\n鎖鍊\t锁链\n鐵鍊\t铁链\n鑽石項鍊\t钻石项链\n鑿坏\t凿坯\n閻鶴昇\t阎鹤昇\n陰沈\t阴沉\n陰沈沈\t阴沉沉\n陰陰沈沈\t阴阴沉沉\n陳志昇\t陈志昇\n陳昇\t陈昇\n陳甦\t陈甦\n陶坏\t陶坯\n雁杳魚沈\t雁杳鱼沉\n雖覆能復\t虽覆能复\n電覆\t电复\n露覆\t露覆\n韓昇延\t韩昇延\n韓甦\t韩甦\n項鍊\t项链\n頗覆\t颇覆\n頸鍊\t颈链\n顛乾倒坤\t颠乾倒坤\n顛倒乾坤\t颠倒乾坤\n顧藉\t顾借\n馮甦\t冯甦\n魏徵\t魏徵\n魚沈雁杳\t鱼沉雁杳\n麪坏兒\t面坯儿\n麼些族\t麽些族\n黃甦\t黄甦\n黃鍾公\t黄锺公\n黑沈沈\t黑沉沉\n龍鍾\t龙钟\n龔昇\t龚昇"];
+    table=Object.create(null);phrases=Object.create(null);max=1;
+    data[0].split("\n").forEach(function(row){var k=row.split("\t");table[k[0]]=k[1];});
+    data[1].split("\n").forEach(function(row){var k=row.split("\t");phrases[k[0]]=k[1];max=Math.max(max,k[0].length);});
+  }
+  function simple(s){
+    if(!/[\u3400-\u9fff\ud840-\ud87f]/.test(s))return s;
+    if(!table)init();
+    var out="",i=0;
+    while(i<s.length){
+      var found=false;
+      for(var size=Math.min(max,s.length-i);size>=2;size--){
+        var v=phrases[s.slice(i,i+size)];
+        if(v!==undefined){out+=v;i+=size;found=true;break;}
+      }
+      if(found)continue;
+      var c=String.fromCodePoint(s.codePointAt(i));out+=table[c]||c;i+=c.length;
+    }
+    return out;
+  }
+  function convert(s){
+    return s.split(/((?:https?:\/\/|www\.|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/)[^\s<>"']+|@[\p{L}\p{N}_.-]+|[\w.+-]+@[\w.-]+\.\w+)/iu)
+      .map(function(part,index){return index%2?part:simple(part);}).join("");
+  }
+  function subtitles(s){
+    if(/^\s*\{/.test(s)&&/"events"\s*:/.test(s)){
+      return s.replace(/("utf8"\s*:\s*)("(?:\\.|[^"\\])*")/g,function(m,key,value){
+        try{var before=JSON.parse(value),after=convert(before);return before===after?m:key+JSON.stringify(after);}catch(_){return m;}
+      });
+    }
+    if(!/<(?:timedtext|transcript)\b/i.test(s))return s;
+    return s.replace(/(<(p|text)\b[^>]*>)([\s\S]*?)(<\/\2\s*>)/gi,function(m,open,tag,body,close){
+      return open+body.split(/(<[^>]+>)/g).map(function(piece,j){return j%2?piece:convert(piece);}).join("")+close;
+    });
+  }
+  return {convert:convert,subtitles:subtitles};
+}
+var ytHanLocal220=ytHan220();
+
+
   var MAX_BYTES=6500000,MAX_TAGS=180000,MAX_DURATION=350,MAX_DEPTH=60;
   var routes={
     get_watch:[
@@ -701,6 +806,30 @@ var YTUIWire4=(function(){
     cardTitles("get_watch","1.3.7.51779735.1.49399797.1.50195462.1."+vm,"1.21.8178.1.1","watch");
     cardTitles("get_watch","1.3.14.78882851.3.29209665.2."+vm,"1.2.1","watch");
     cardTitles("next","8.196516197.1.50195462.1."+vm,"1.21.8178.1.1","watch");
+    // Mobile browse and watch continuation cards, 2026-12-26. No wildcard
+    // text scanning, voiceover composites, navigation snapshots or creator rows.
+    var feed="49399797.1.50195462.1."+vm;
+    var initial="9.58173949.1.58174010.4."+feed,more="10."+feed;
+    cardTitles("next","8."+feed,"1.21.8178.1.1","watch");
+    [initial,more].forEach(function(prefix){
+      var tile=prefix+"413471385.1.8179.";
+      add("browse",tile+"3.8178.1.1","recommendation","home");
+      add("browse",tile+"997.3.3.169495254.462702848.4","recommendation","home");
+      ["33556213","33557530","33561873"].forEach(function(type){
+        routes.browse.push({path:prefix+type+".1.1.4.1.1",kind:"post",category:"posts",rich:true});
+      });
+      add("browse",prefix+"33557530.1.6.1768.1.1767.1","post","posts");
+      add("browse",prefix+"471792238.4.7.1.1","title","shorts");
+    });
+    var header="13.509923604.",vmHeader=header+"2."+vm+"413471385.1.508686415.";
+    [header+"1",vmHeader+"2.509603841.1.1"].forEach(function(p){
+      routes.browse.push({path:p,kind:"title",category:"playlist",playlistHeader:true});
+    });
+    // A playlist and a creator profile have the same title slots. These
+    // internal IDs are local predicates only, never translation candidates.
+    [vmHeader+"5.520990934.1.1.461054335.4.",vmHeader+"9.512732965.997.3.3."].forEach(function(p){
+      routes.browse.push({path:p+"169495254.462702848.1.2.11",kind:"proof",playlistProof:true});
+    });
     ["1.3.7.51779735.3.46659098.1.6.114177671.1.48687757.36",
      "1.3.7.51779735.3.46659098.1.5.111631903.1.48687757.36",
      "1.3.14.78882851.4.92155347.2.1.1",
@@ -851,15 +980,67 @@ var YTUIWire4=(function(){
       return second;
     return original;
   }
+  // UI fields do not carry a reliable language code. Count letters, not
+  // punctuation, views, URL bytes, emoji, handles or product numbers.
+  var latinHints={
+    en:"the and are your our you your this that these those here there how why what when where can from for is was were an in of to with it at for on have has by my we they she he his her not all new video watch english title science love hello world thanks thank great amazing best nice today good morning really very about just like more out first make get never will did does review tutorial",
+    fr:"le la les des une du un pas et est dans pour que qui avec cette mon mes votre bonjour merci beaucoup comment monde vous je nous sur plus tout tous française français",
+    es:"el la los las un una para con cómo este esta por de del que qué es en más muy pero sobre gracias hola mundo español buenos días aprender mejor todos esto",
+    de:"der die das den des ein eine einer ist und nicht auf wie ich mit für über von zu zum im ein im danke sehr warum mein hallo welt guten morgen deutsch",
+    pt:"da das do dos os uma um com como para em por que mais você não este isso muito sobre obrigado obrigada olá mundo português bom dia",
+    it:"il gli lo un una di la le in per che del con come sono questo della grazie ciao mondo italiano buongiorno tutti"
+  };
+  function targetText(text,target){
+    var t=String(text).replace(/(?:https?:\/\/|www\.)\S+|@[\p{L}\p{N}_.-]+/giu," ");
+    var han=(t.match(/[\u3400-\u9fff]/g)||[]).length;
+    var kana=/[\u3040-\u30ff]/.test(t),hangul=/[\uac00-\ud7af]/.test(t);
+    var letters=(t.match(/\p{L}/gu)||[]).length;
+    if(!letters)return false;
+    if(target==="zh"){
+      if(!han||kana||hangul)return false;
+      var latin=t.match(/[A-Za-z]+/g)||[];
+      var ordinary=latin.filter(function(x){return !/^[A-Z0-9]{1,8}$/.test(x);});
+      // A couple of names or acronyms in a Chinese sentence do not make
+      // it English. Leave longer mixed-language material to the translator.
+      return han/letters>=0.48||(han>=2&&ordinary.length===0&&latin.length<=4)||
+        (han>=3&&ordinary.length<=2&&ordinary.join("").length<=han*4&&latin.length<=4);
+    }
+    if(target==="ja")return kana&&!hangul&&(han+(t.match(/[\u3040-\u30ff]/g)||[]).length)/letters>0.48;
+    if(target==="ko")return hangul&&(t.match(/[\uac00-\ud7af]/g)||[]).length/letters>0.48;
+    var scripts={ar:/[\u0600-\u06ff\u0750-\u077f]/g,hi:/[\u0900-\u097f]/g,th:/[\u0e00-\u0e7f]/g,ru:/[\u0400-\u052f]/g};
+    if(scripts[target])return (t.match(scripts[target])||[]).length/letters>0.55;
+    if(!latinHints[target]||han||kana||hangul)return false;
+    var words=t.toLowerCase().match(/[a-zÀ-ÿ]+/gi)||[];
+    if(words.join("").length<letters*0.8)return false;
+    var scores={},max=0;
+    Object.keys(latinHints).forEach(function(lang){
+      var list=" "+latinHints[lang]+" ",n=0;
+      for(var i=0;i<words.length&&i<80;i++)if(list.indexOf(" "+words[i]+" ")>=0)n++;
+      scores[lang]=n;max=Math.max(max,n);
+    });
+    if(target==="en"){
+      if(/[¡¿ñßçàèìòùäöüãõ]/i.test(t)&&!scores.en)return false;
+      if(max>scores.en)return false;
+      return scores.en>0||(!max&&!/[À-ÿ]/.test(t)&&words.length>0);
+    }
+    return max>=2&&scores[target]===max&&Object.keys(scores).every(function(k){return k===target||scores[k]<max;});
+  }
+  function equivalent(a,b){
+    function normalize(s){return String(s).normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,"");}
+    var x=normalize(a),y=normalize(b);
+    return !!x&&x===y;
+  }
   function acceptable(text,route,opts){
     var target=opts&&opts.targetLang||"zh";
     if(route.path&&metadataPath(route.path))return false;
-    if(!text||text.trim().length<3)return false;
+    if(!text||!text.trim())return false;
     if(/^(?:https?:\/\/|www\.)/i.test(text)||/[\u0000-\u0008\u000e-\u001f]/.test(text))return false;
     if(/(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|AIza[A-Za-z0-9_-]{20,})/i.test(text))return false;
     // JavaScript \w is ASCII even with /u: Japanese/Korean/Arabic/Thai
     // letters must not be classified as punctuation.
     if(!/[\p{L}\p{M}]/u.test(text))return false;
+    if(targetText(text,target))return target==="zh"&&opts&&opts.t2s?"local":false;
+    if(text.trim().length<3||opts&&opts.localOnly)return false;
     // Permit ordinary multi-paragraph comments, but not already bilingual content.
     if(text.indexOf("\n")>=0&&/[\u3400-\u9fff]/.test(text)&&
        !/[\u3040-\u30ff\uac00-\ud7af]/.test(text)){
@@ -875,13 +1056,6 @@ var YTUIWire4=(function(){
         if((route.kind!=="description"&&route.kind!=="post")||latin<=han*2)return false;
       }
     }
-    // Ignore strings in Chinese already; avoid unnecessary translation/duplicate display.
-    var total=text.replace(/\s/g,"").length,han=(text.match(/[\u3400-\u9fff]/g)||[]).length;
-    if(target==="zh"&&total&&han/total>0.72&&!/[\u3040-\u30ff\uac00-\ud7af]/.test(text))return false;
-    if(target==="ja"&&total&&(text.match(/[\u3040-\u30ff]/g)||[]).length/total>0.48)return false;
-    if(target==="ko"&&total&&(text.match(/[\uac00-\ud7af]/g)||[]).length/total>0.66)return false;
-    if(target==="ar"&&total&&(text.match(/[\u0600-\u06ff]/g)||[]).length/total>0.66)return false;
-    if(target==="th"&&total&&(text.match(/[\u0e00-\u0e7f]/g)||[]).length/total>0.66)return false;
     return true;
   }
   // iOS attributed-string command/style runs use UTF-16 start/length in
@@ -917,7 +1091,7 @@ var YTUIWire4=(function(){
     if(!bytes||!list.length)return {items:[],status:"none"};
     if(bytes.length<2||bytes.length>MAX_BYTES)return {items:[],status:"size-skip"};
     var start=Date.now(),count=0,all=[],byKey=Object.create(null),rules=prefixes(list),textChars=0;
-    var contexts=Object.create(null),ranges=Object.create(null);
+    var contexts=Object.create(null),ranges=Object.create(null),playlistHeaders=Object.create(null);
     function peerMatches(target,text){
       if(!target.peer)return true;
       var a=target.path.split("."),b=target.peer.split("."),shared=0;
@@ -950,6 +1124,11 @@ var YTUIWire4=(function(){
         if(f.wire!==2)continue;
         var p=path?path+"."+f.no:String(f.no),target=rules.full[p];
         if(target){
+          if(target.playlistProof){
+            if(f.end-f.at<=128&&/^VL[\w-]{8,}$/.test(utf8(bytes,f.at,f.end)||""))
+              playlistHeaders[ranges["13.509923604"].a]=true;
+            continue;
+          }
           stats.matched++;
           var size=f.end-f.at;
           if(size>2&&size<=MAX_BYTES){
@@ -958,14 +1137,22 @@ var YTUIWire4=(function(){
             if(text!==null&&text.indexOf("\n")>=0&&/[\u3400-\u9fff]/.test(text)&&/[A-Za-z]{2,}/.test(text))stats.alreadyBilingual++;
             var normalized=text!==null&&!target.rich&&target.kind!=="description"&&target.kind!=="post"?
                 sourceForDisplay(text,opts):text;
-            if(text!==null&&target.category&&!target.requires)contexts[target.category]=true;
-            if(text!==null&&permitted(endpoint,target.kind,opts,target.category)&&acceptable(normalized,target,opts)&&peerMatches(target,text)){
-              var key=p+"\u0001"+(target.peer?"@"+f.at:text);
+            if(text!==null&&target.category&&!target.requires&&!target.playlistHeader)contexts[target.category]=true;
+            var decision=text!==null&&permitted(endpoint,target.kind,opts,target.category)&&acceptable(normalized,target,opts);
+            if(decision&&peerMatches(target,text)){
+              var byOffset=target.peer||target.playlistHeader;
+              var key=p+"\u0001"+(byOffset?"@"+f.at:text);
               if(!byKey[key]){
                 var runs=target.rich?richRuns(bytes,a,z,text):[];
                 if(runs!==null){
                   byKey[key]=true;
-                  all.push({path:p,text:text,source:normalized,kind:target.kind,rich:!!target.rich,runs:runs,required:target.requires||"",offset:target.peer?f.at:null});
+                  var item={path:p,text:text,source:normalized,kind:target.kind,rich:!!target.rich,runs:runs,required:target.requires||"",offset:byOffset?f.at:null};
+                  if(target.playlistHeader)item.headerStart=ranges["13.509923604"].a;
+                  if(decision==="local"){
+                    item.localText=ytHanLocal220.convert(text);
+                    if(item.localText===text||item.localText.length!==text.length)continue;
+                  }
+                  all.push(item);
                   textChars+=normalized.length;
                 }
               }
@@ -977,7 +1164,7 @@ var YTUIWire4=(function(){
     }
     scan(0,bytes.length,"",0);
     if(stats.invalid||stats.deadline)return {items:[],status:stats.invalid?"parse-fail":"budget-skip",tags:stats.tags,matched:stats.matched,resourceSkipped:stats.resourceSkipped};
-    all=all.filter(function(it){return !it.required||contexts[it.required];});
+    all=all.filter(function(it){return (it.headerStart===undefined||playlistHeaders[it.headerStart])&&(!it.required||contexts[it.required]);});
     // No per-response candidate-count cap and no 3800-char aggregate cutoff.
     // Every safely decoded field is sent to the batch scheduler.
     var order={title:0,description:1,recommendation:2,post:3,comment:4};
@@ -990,7 +1177,7 @@ var YTUIWire4=(function(){
     var display=opts&&opts.display||"bilingual";
     if(typeof value!=="string")return null;
     value=value.trim().replace(/\r/g,"");
-    if(value.length<2||value===original)return null;
+    if(value.length<2||equivalent(value,original)||targetText(original,lang))return null;
     var scripts={
       zh:/[\u3400-\u9fff]/,en:/[A-Za-z]/,
       ja:/[\u3040-\u30ff\u31f0-\u31ff\u3400-\u9fff]/,
@@ -1014,6 +1201,11 @@ var YTUIWire4=(function(){
     var list=targets(endpoint),rules=prefixes(list),mapping=Object.create(null),rich=Object.create(null),total=0;
     for(var i=0;i<items.length;i++){
       var it=items[i],zh=translations[i];
+      if(it.localText&&opts&&opts.t2s&&opts.targetLang==="zh"&&it.localText.length===it.text.length){
+        // Same length, same offsets and styles. Never append the original.
+        mapping[it.path+"\u0001"+(Number.isInteger(it.offset)?"@"+it.offset:it.text)]=encode(it.localText);
+        total++;continue;
+      }
       var combined=translated(zh,it.text,opts);
       if(combined){
         if(it.rich&&it.runs.length){
@@ -1088,7 +1280,7 @@ var YTUIWire4=(function(){
       return {changed:true,bytes:bytes,count:changes,reason:"ok"};
     }catch(_){return {changed:false,bytes:raw,reason:"rewrite-fail"};}
   }
-  return {selected:selected,rewrite:rewrite,translated:translated,routes:routes,category:category,permitted:permitted};
+  return {selected:selected,rewrite:rewrite,translated:translated,targetText:targetText,simplify:function(s){return ytHanLocal220.convert(s);},routes:routes,category:category,permitted:permitted};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=YTUIWire4;
 
@@ -1299,7 +1491,7 @@ function ytModelPolicy(env){
 }
 if(typeof module!=="undefined"&&module.exports)module.exports=ytModelPolicy;
 
-/* v2.1.0 UI adapter; injected before unchanged Maasea code. */
+/* v2.2.0 UI adapter; injected before unchanged Maasea code. */
 function ytUIConfig(){
   function pref(name,fallback){
     try{var v=$prefs.valueForKey("QXYTB_BETA_"+name);return v==null?fallback:String(v).trim();}
@@ -1318,6 +1510,7 @@ function ytUIConfig(){
     categories[c]=enabled(pref("UI_"+categoryIds[c],"true"));
   if(!Object.keys(categories).some(function(k){return categories[k];}))
     return {error:"ui-all-categories-disabled",targetLang:targetLang,display:display};
+  var t2s=targetLang==="zh"&&/^(true|on|1)$/i.test(pref("TRADITIONAL_TO_SIMPLIFIED","false"));
   // Use the same profiles and preference keys as captions. Never borrow a Key
   // or silently fall back to another profile when the selected one is invalid.
   var provider=pref("PROVIDER","deepseek").toLowerCase(),presets={
@@ -1330,7 +1523,7 @@ function ytUIConfig(){
   var prefix=provider.toUpperCase()+"_",preset=presets[provider];
   var key=pref(prefix+"KEY","");
   if(!key||key.length>4096||/[\s\u0000-\u001f\u007f]/.test(key)||/^(?:PASTE_|YOUR_|<)/i.test(key))
-    return {error:"missing-provider-key"};
+    return t2s?{targetLang:targetLang,display:display,uiEnabled:true,categories:categories,t2s:true,localOnly:true}:{error:"missing-provider-key"};
   var model=pref(prefix+"MODEL",preset.model);
   if(!model||model.length>256||/[\u0000-\u001f\u007f]/.test(model))return {error:"model-invalid"};
   var url=pref(prefix+"ENDPOINT",preset.url)||preset.url;
@@ -1345,7 +1538,7 @@ function ytUIConfig(){
   var sort=pref("OPENROUTER_SORT","auto").toLowerCase();
   if(!/^(auto|latency|throughput)$/.test(sort))sort="auto";
   return {provider:provider,concurrency:concurrency,key:key,model:model,targetLang:targetLang,
-    display:display,uiEnabled:true,categories:categories,url:url,jsonMode:jsonMode,
+    display:display,uiEnabled:true,categories:categories,url:url,jsonMode:jsonMode,t2s:t2s,
     volcFast:enabled(pref("VOLCENGINE_FAST","false")),routerSort:sort};
 }
 function ytUIParseReply(resp,items,config){
@@ -1379,7 +1572,7 @@ var ytUIModelClient=ytModelPolicy({
   write:function(v,k){return $prefs.setValueForKey(v,k);},
   current:function(){return ytCacheSession.current();},
   generation:function(){return ytCacheSession.generation;},
-  log:function(message){console.log("[YTUI v2.1.0] "+message);}
+  log:function(message){console.log("[YTUI v2.2.0] "+message);}
 });
 function ytUIAPI(config,items,options){
   var json=items.map(function(it,i){return {id:i,type:it.kind,text:it.text};});
@@ -1431,9 +1624,10 @@ function ytUIChunks(text){
   }
   return out;
 }
-function ytUIJobs(items){
+function ytUIJobs(items,config){
   var jobs=[],groups=[],deduplicated=Object.create(null),reused=0;
   for(var i=0;i<items.length;i++){
+    if(items[i].localText){groups.push([]);continue;}
     // Reuse translations across different renderer paths containing identical text.
     // The wire rewriter will still patch EACH verified path separately.
     var key=items[i].kind+"\u0001"+(items[i].source||items[i].text)+
@@ -1493,9 +1687,11 @@ function ytUIJobs(items){
       }
       for(var j=0;j<pieces.length;j++){
         var fragment=pieces[j],id=jobs.length;
-        var direct=/^[\d\s\p{P}\p{S}]+$/u.test(fragment.text);
+        var keep=config&&YTUIWire4.targetText(fragment.text,config.targetLang);
+        var direct=keep||/^[\d\s\p{P}\p{S}]+$/u.test(fragment.text);
         jobs.push({id:id,parent:i,text:fragment.text,trail:fragment.trail,
-          kind:items[i].kind,zh:direct?fragment.text:null,protectedUrl:false});
+          kind:items[i].kind,zh:direct?(keep&&config.t2s?YTUIWire4.simplify(fragment.text):fragment.text):null,
+          protectedText:!!direct,protectedUrl:false});
         ids.push(id);
       }
     }
@@ -1560,7 +1756,7 @@ var ytUITitleCache=(function(){
     return (a>>>0).toString(36)+"."+(b>>>0).toString(36)+"."+source.length;
   }
   function candidate(item,translation,target){
-    if(!item||(item.kind!=="title"&&item.kind!=="recommendation"))return false;
+    if(!item||item.localText||(item.kind!=="title"&&item.kind!=="recommendation"))return false;
     if(item.rich&&item.runs.length)return false;
     if(item.text.length<3||item.text.length>220||item.text.indexOf("\n")!==-1)return false;
     if(/https?:\/\/|\b[A-Za-z0-9.-]+\.[A-Za-z]{2,}\//.test(item.text))return false;
@@ -1758,7 +1954,7 @@ var $done=function(output){
   var state="unknown",data=null,base=null,plan=null,config=null,titleCache=null,contentCache=null,partialDescriptions=0;
   function logStatus(status,translatedCount){
     try{
-      console.log("[YTUI v2.1.0] endpoint="+ep+"; target="+(config&&config.targetLang||"-")+"; display="+(config&&config.display||"-")+"; state="+status+
+      console.log("[YTUI v2.2.0] endpoint="+ep+"; target="+(config&&config.targetLang||"-")+"; display="+(config&&config.display||"-")+"; state="+status+
         "; cacheCleared="+(ytCacheSession.cleared?1:0)+"; fieldHits="+fieldHits+"; candidates="+candidatesCount+
         "; translated="+translatedCount+"; partialDescriptions="+partialDescriptions+"; parts="+acceptedParts+"/"+allParts+
         "; apiCalls="+calls+"; batches="+batches+"; failedBatches="+failedBatches+
@@ -1775,6 +1971,7 @@ var $done=function(output){
     if(plan&&base){
       var list=plan.jobs,groups=plan.groups,items=data.items,translations=new Array(items.length).fill(null);
       for(var i=0;i<groups.length;i++){
+        if(items[i].localText){translatedCount++;continue;}
         var ids=groups[i],ok=ids.length>0,zh="",originalSegments="";
         var desc=items[i].kind==="description",complete=0,missing=0,translatedSegments=0;
         var bounds=Object.create(null),oldOffset=0,newOffset=0;
@@ -1901,9 +2098,10 @@ var $done=function(output){
     skippedResource=data.resourceSkipped||0;
     candidatesCount=data.items.length;
     if(!candidatesCount)return finish(data.status==="ok"?"no-known-path":data.status);
+    plan=ytUIJobs(data.items,config);
+    if(!plan.jobs.length||config.localOnly)return finish("local");
     titleCache=ytUITitleCache.open(config);
     contentCache=ytUIContentCache.open(config);
-    plan=ytUIJobs(data.items);
     reusedFields=plan.reused||0;
     if(titleCache.active){
       for(var ci=0;ci<data.items.length;ci++){

@@ -1,6 +1,6 @@
 {
   "id": "qutary.youtube-bilingual.shared.en",
-  "name": "YouTube Bilingual v2.1.0 (English)",
+  "name": "YouTube Bilingual v2.2.0 (English)",
   "author": "@qutary",
   "description": "Shared settings for Quantumult X and Shadowrocket",
   "repo": "https://github.com/qutary/youtube-bilingual",
@@ -15,6 +15,7 @@
         "QXYTB_BETA_DISPLAY",
         "QXYTB_BETA_SOURCE_LANG",
         "QXYTB_BETA_TARGET_LANG",
+        "QXYTB_BETA_TRADITIONAL_TO_SIMPLIFIED",
         "QXYTB_BETA_PROVIDER",
         "QXYTB_BETA_RESPONSE_BUDGET",
         "QXYTB_BETA_LONG_ADAPTIVE",
@@ -178,6 +179,15 @@
             }
           ],
           "desc": "Used for captions and interface text.",
+          "persistent-hint": true,
+          "hide-details": false
+        },
+        {
+          "id": "QXYTB_BETA_TRADITIONAL_TO_SIMPLIFIED",
+          "name": "Convert Traditional Chinese to Simplified",
+          "type": "boolean",
+          "val": false,
+          "desc": "For Chinese targets. Convert captions and UI locally. Off preserves both scripts. No duplicate line.",
           "persistent-hint": true,
           "hide-details": false
         },
